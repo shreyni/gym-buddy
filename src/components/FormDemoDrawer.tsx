@@ -54,7 +54,7 @@ export function FormDemoDrawer({
     let player: ExercisePlayer | null = null;
     try {
       player = new ExercisePlayer(canvasRef.current, {
-        data: '/talktofit',
+        data: `${import.meta.env.BASE_URL}talktofit`,
         accent: 0x38bdf8,
         background: 0x0b0f17,
       });
