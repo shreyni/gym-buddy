@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Box, Check, ChevronUp, ShieldAlert } from 'lucide-react';
+import { ArrowLeftRight, Box, Check, ShieldAlert, X } from 'lucide-react';
 import type { ExerciseItem } from '../data/workouts';
 import type { SetLogEntry } from '../utils/storage';
 import { FormDemoDrawer } from './FormDemoDrawer';
@@ -52,78 +52,56 @@ export function ExerciseCard({
       className={`exercise-card ${allDone ? 'all-done' : ''}`}
       data-testid={`exercise-card-${exercise.id}`}
     >
+      {/* Clean 1-row Header: Name + 3D Button */}
       <div className="exercise-card-top">
         <div className="exercise-title-col">
-          <div className="exercise-meta-row">
-            <span className="exercise-index">#{index + 1}</span>
-            <span className={`pill-badge ${allDone ? 'success' : 'info'}`}>
-              {exercise.sets} × {exercise.targetReps}
+          <div className="exercise-name-line">
+            <span className="exercise-num">{index + 1}</span>
+            <h3 className="exercise-name" data-testid={`exercise-name-${exercise.id}`}>
+              {activeName}
+            </h3>
+          </div>
+          <div className="exercise-sub-chips">
+            <span className={`micro-chip ${allDone ? 'done' : ''}`}>
+              {completedCount}/{exercise.sets} · {exercise.targetReps}
             </span>
-            {exercise.swappedFrom && (
-              <span className="pill-badge warning">Swapped: {exercise.swappedFrom}</span>
+            {exercise.alternative && (
+              <button
+                type="button"
+                className="micro-chip swap-chip"
+                onClick={onToggleAlternative}
+                data-testid={`swap-toggle-${exercise.id}`}
+                title="Switch alternative exercise"
+              >
+                <ArrowLeftRight size={11} />
+                <span>{isUsingAlternative ? 'Primary' : 'Swap'}</span>
+              </button>
             )}
           </div>
-          <h3 className="exercise-name" data-testid={`exercise-name-${exercise.id}`}>
-            {activeName}
-          </h3>
         </div>
-        <span className={`set-progress-chip ${allDone ? 'done' : ''}`}>
-          {completedCount}/{exercise.sets}
-        </span>
+
+        <button
+          type="button"
+          className={`demo-3d-btn ${isDemoOpen ? 'open' : ''}`}
+          onClick={onToggleDemo}
+          aria-expanded={isDemoOpen}
+          data-testid={`demo-toggle-${exercise.id}`}
+          aria-label={isDemoOpen ? `Close 3D demo for ${activeName}` : `Open 3D demo for ${activeName}`}
+        >
+          {isDemoOpen ? <X size={16} /> : <Box size={16} />}
+          <span>{isDemoOpen ? 'Close' : activeTalktofitId ? '3D' : 'Tips'}</span>
+        </button>
       </div>
 
-      {exercise.alternative && (
-        <div className="swap-banner">
-          <div className="swap-banner-text">
-            {isUsingAlternative ? (
-              <span>
-                Using alt swap · Primary: <strong>{exercise.name}</strong>
-              </span>
-            ) : (
-              <span>
-                Alt available: <strong>{exercise.alternative.name}</strong>
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-compact swap-btn"
-            onClick={onToggleAlternative}
-            data-testid={`swap-toggle-${exercise.id}`}
-          >
-            <ArrowLeftRight size={14} />
-            <span>{isUsingAlternative ? 'Use Primary' : 'Swap Move'}</span>
-          </button>
-        </div>
-      )}
-
-      {activeSpineCue && (
-        <div className="spine-cue-box" role="note">
-          <ShieldAlert size={15} className="spine-cue-icon" />
+      {/* Ultra-compact Spine Cue (only when present, single line) */}
+      {activeSpineCue && !isDemoOpen && (
+        <div className="spine-cue-inline">
+          <ShieldAlert size={13} />
           <span>{activeSpineCue}</span>
         </div>
       )}
 
-      <div className="demo-trigger-row">
-        <button
-          type="button"
-          className={`btn btn-compact ${isDemoOpen ? 'btn-primary' : 'btn-secondary'}`}
-          style={{ width: '100%' }}
-          onClick={onToggleDemo}
-          aria-expanded={isDemoOpen}
-          data-testid={`demo-toggle-${exercise.id}`}
-        >
-          {isDemoOpen ? <ChevronUp size={15} /> : <Box size={15} />}
-          <span>
-            {isDemoOpen
-              ? 'Hide 3D Form Demo'
-              : activeTalktofitId
-                ? '3D Form Demo'
-                : 'Form Cues'}
-          </span>
-        </button>
-      </div>
-
+      {/* Expandable 3D Stage */}
       {isDemoOpen && (
         <FormDemoDrawer
           exerciseName={activeName}
@@ -133,16 +111,11 @@ export function ExerciseCard({
         />
       )}
 
+      {/* Inline Hold Timer if timed */}
       {exercise.timer && <HoldTimer spec={exercise.timer} testIdPrefix={exercise.id} />}
 
-      <div className="sets-table">
-        <div className={`sets-header-row ${exercise.tracksWeight ? 'has-weight' : ''}`}>
-          <span>Set</span>
-          {exercise.tracksWeight && <span>Weight (lbs)</span>}
-          <span>{exercise.timer ? 'Time / Reps' : 'Reps'}</span>
-          <span style={{ textAlign: 'right' }}>Done</span>
-        </div>
-
+      {/* Minimalist Set Rows */}
+      <div className="sets-list">
         {sets.map((setEntry, setIdx) => {
           const prevWeight = lastWeights?.[setIdx] || lastWeights?.[0] || '';
           return (
@@ -152,24 +125,25 @@ export function ExerciseCard({
                 setEntry.completed ? 'completed' : ''
               }`}
             >
-              <span className="set-number-badge">{setIdx + 1}</span>
+              <span className="set-idx">{setIdx + 1}</span>
 
               {exercise.tracksWeight && (
-                <div className="set-input-wrap">
+                <label className="set-field">
                   <input
                     type="text"
                     inputMode="decimal"
                     className="set-input"
                     aria-label={`${activeName} set ${setIdx + 1} weight in lbs`}
                     data-testid={`set-weight-${exercise.id}-${setIdx}`}
-                    placeholder={prevWeight ? `${prevWeight}` : 'lbs'}
+                    placeholder={prevWeight || '—'}
                     value={setEntry.weight}
                     onChange={(e) => onUpdateSetField(setIdx, 'weight', e.target.value)}
                   />
-                </div>
+                  <span className="set-unit">lb</span>
+                </label>
               )}
 
-              <div className="set-input-wrap">
+              <label className="set-field">
                 <input
                   type="text"
                   inputMode="text"
@@ -180,19 +154,18 @@ export function ExerciseCard({
                   value={setEntry.reps}
                   onChange={(e) => onUpdateSetField(setIdx, 'reps', e.target.value)}
                 />
-              </div>
+                <span className="set-unit">{exercise.timer ? '' : 'rep'}</span>
+              </label>
 
               <button
                 type="button"
                 className={`set-check-btn ${setEntry.completed ? 'checked' : ''}`}
-                aria-label={`Mark ${activeName} set ${setIdx + 1} ${
-                  setEntry.completed ? 'incomplete' : 'complete'
-                }`}
+                aria-label={`Set ${setIdx + 1} ${setEntry.completed ? 'done' : 'mark done'}`}
                 aria-pressed={setEntry.completed}
                 data-testid={`set-check-${exercise.id}-${setIdx}`}
                 onClick={() => onToggleSet(setIdx)}
               >
-                <Check size={20} strokeWidth={2.8} />
+                <Check size={19} strokeWidth={2.8} />
               </button>
             </div>
           );

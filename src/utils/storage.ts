@@ -42,32 +42,15 @@ export interface WorkoutHistoryEntry {
   }>;
 }
 
-export interface SavedPlaylist {
-  id: string;
-  title: string;
-  url: string;
-  videoId?: string;
-  playlistId?: string;
-}
-
 export interface GymBuddyState {
   schedule: WeeklySchedule;
-  /** Per dateKey (YYYY-MM-DD) -> exerciseId -> set logs */
   dailyWorkoutLogs: Record<string, Record<string, ExerciseSessionLog>>;
-  /** Per dateKey (YYYY-MM-DD) -> daily checklist state */
   dailyChecklists: Record<string, DailyChecklistState>;
-  /** Last logged weights per exerciseId (for auto-filling next session) */
   lastWeights: Record<string, string[]>;
-  /** Active alternative index per exerciseId (0 = primary, 1 = alt) */
   exerciseSwaps: Record<string, number>;
-  /** Saved workout history entries */
   history: WorkoutHistoryEntry[];
-  /** Auto-start rest timer when checking off a working set */
   autoRestTimer: boolean;
-  /** Default rest duration in seconds */
   defaultRestSeconds: number;
-  /** Saved YouTube / YouTube Music playlists */
-  playlists: SavedPlaylist[];
 }
 
 const STORAGE_KEY = 'gym_buddy_state_v1';
@@ -104,7 +87,6 @@ export function createDefaultState(): GymBuddyState {
     history: [],
     autoRestTimer: true,
     defaultRestSeconds: 90,
-    playlists: [],
   };
 }
 
@@ -126,7 +108,6 @@ export function loadGymBuddyState(): GymBuddyState {
       lastWeights: parsed.lastWeights ?? {},
       exerciseSwaps: parsed.exerciseSwaps ?? {},
       history: Array.isArray(parsed.history) ? parsed.history : [],
-      playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
     };
   } catch {
     return createDefaultState();
@@ -137,7 +118,7 @@ export function saveGymBuddyState(state: GymBuddyState): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Ignore quota / private browsing errors gracefully
+    // Ignore storage quota / private mode errors
   }
 }
 

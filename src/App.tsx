@@ -7,9 +7,10 @@ import {
   Dumbbell,
   Flame,
   HeartPulse,
-  Music,
+  SlidersHorizontal,
   Sparkles,
   Timer,
+  X,
 } from 'lucide-react';
 import { CustomizeWeekModal } from './components/CustomizeWeekModal';
 import { DailyGoalsCard } from './components/DailyGoalsCard';
@@ -18,7 +19,6 @@ import { FormDemoDrawer } from './components/FormDemoDrawer';
 import { HoldTimer } from './components/HoldTimer';
 import { RestTimerBar } from './components/RestTimerBar';
 import { WeeklyBar } from './components/WeeklyBar';
-import { YouTubeMusicPlayer } from './components/YouTubeMusicPlayer';
 import {
   DAILY_SCIATICA_STRETCHES,
   DEAD_HANGS_EXERCISE,
@@ -42,7 +42,7 @@ import {
   type WorkoutHistoryEntry,
 } from './utils/storage';
 
-type TabId = 'workout' | 'warmup' | 'sciatica' | 'music';
+type TabId = 'workout' | 'warmup' | 'sciatica';
 
 function buildInitialSets(exercise: ExerciseItem, lastWeights?: string[]): SetLogEntry[] {
   return Array.from({ length: exercise.sets }, (_, idx) => ({
@@ -61,13 +61,11 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState<WeekdayKey>(todayKey);
   const [customizerOpen, setCustomizerOpen] = useState(false);
 
-  const [warmUpOpen, setWarmUpOpen] = useState(false);
-  const [deadHangsOpen, setDeadHangsOpen] = useState(true);
+  const [deadHangsOpen, setDeadHangsOpen] = useState(false);
   const [sciaticaQuickOpen, setSciaticaQuickOpen] = useState(false);
 
-  // Single active 3D Form Demo / Form Cues drawer key (ensures max 1 WebGL canvas mounted)
+  // Single active 3D Form Demo / Tips drawer key (max 1 WebGL canvas mounted)
   const [openDemoKey, setOpenDemoKey] = useState<string | null>(null);
-
   const [restTriggerKey, setRestTriggerKey] = useState(0);
 
   useEffect(() => {
@@ -315,67 +313,54 @@ export default function App() {
     0
   );
 
-  let totalDailyUnits = 0;
-  let completedDailyUnits = 0;
-  if (activePlan.isRestDay) {
-    totalDailyUnits = DAILY_SCIATICA_STRETCHES.length + 1;
-    completedDailyUnits = completedSciatica + (checklist.stepsDone ? 1 : 0);
-  } else {
-    totalDailyUnits = totalWorkingSets + 2 + 2;
-    completedDailyUnits =
-      completedWorkingSets +
+  const totalDailyUnits = activePlan.isRestDay
+    ? DAILY_SCIATICA_STRETCHES.length + 1
+    : totalWorkingSets + 2 + 2;
+  const completedDailyUnits = activePlan.isRestDay
+    ? completedSciatica + (checklist.stepsDone ? 1 : 0)
+    : completedWorkingSets +
       completedDeadHangs +
       (checklist.cardioDone ? 1 : 0) +
       (checklist.stepsDone ? 1 : 0);
-  }
   const completedPercent =
     totalDailyUnits > 0 ? Math.round((completedDailyUnits / totalDailyUnits) * 100) : 0;
 
-  const completedSummaryText = activePlan.isRestDay
-    ? `${completedSciatica}/${DAILY_SCIATICA_STRETCHES.length} sciatica stretches · ${
-        checklist.stepsDone ? '10K steps done' : '10K steps pending'
-      }`
-    : `${completedWorkingSets}/${totalWorkingSets} sets · ${completedDeadHangs}/2 hangs · ${
-        checklist.cardioDone ? 'Cardio ✓' : 'Cardio'
-      } · ${checklist.stepsDone ? 'Steps ✓' : 'Steps'}`;
-
-  const renderChecklistExercise = (
+  const renderCompactMoveRow = (
     ex: ExerciseItem,
     checked: boolean,
     onToggleChecked: () => void,
     demoKeyPrefix: string,
-    labelText: string,
-    badgeText: string
+    titleText: string,
+    targetText: string
   ) => {
     const demoKey = `${demoKeyPrefix}:${ex.id}`;
     const isDemoOpen = openDemoKey === demoKey;
     return (
-      <div key={demoKey} className="timed-item-block">
-        <div style={{ display: 'flex', gap: 6, alignItems: 'stretch' }}>
+      <div key={demoKey} className="compact-move-card">
+        <div className="compact-move-row">
           <button
             type="button"
-            className={`check-row ${checked ? 'checked' : ''}`}
-            style={{ flex: 1 }}
+            className={`compact-move-main ${checked ? 'checked' : ''}`}
             onClick={onToggleChecked}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span className="check-circle">
-                <Check size={14} strokeWidth={3} />
-              </span>
-              <span style={{ fontWeight: 600 }}>{labelText}</span>
+            <span className="check-circle">
+              <Check size={14} strokeWidth={3} />
+            </span>
+            <div className="compact-move-text">
+              <span className="compact-move-name">{titleText}</span>
+              <span className="compact-move-target">{targetText}</span>
             </div>
-            <span className="pill-badge">{badgeText}</span>
           </button>
+
           <button
             type="button"
-            className={`btn btn-compact ${isDemoOpen ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ minHeight: 48, padding: '0 10px', flexShrink: 0 }}
+            className={`demo-3d-btn small ${isDemoOpen ? 'open' : ''}`}
             onClick={() => toggleDemo(demoKey)}
-            aria-label={`${isDemoOpen ? 'Hide' : 'Show'} form guide for ${ex.name}`}
             data-testid={`demo-toggle-${demoKeyPrefix}-${ex.id}`}
+            aria-label={isDemoOpen ? `Close demo for ${ex.name}` : `3D demo for ${ex.name}`}
           >
-            <Box size={15} />
-            <span>{ex.talktofitId ? '3D' : 'Cues'}</span>
+            {isDemoOpen ? <X size={14} /> : <Box size={14} />}
+            <span>{isDemoOpen ? 'Close' : ex.talktofitId ? '3D' : 'Tips'}</span>
           </button>
         </div>
 
@@ -395,242 +380,176 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {/* Compact Sticky Header */}
       <header className="top-bar">
         <div className="brand-group">
           <div className="brand-icon" aria-hidden="true">
-            <Dumbbell size={20} strokeWidth={2.2} />
+            <Dumbbell size={18} strokeWidth={2.3} />
           </div>
-          <div>
-            <h1 className="brand-title">Gym Buddy</h1>
-            <p className="brand-subtitle">Back-friendly 4-day split</p>
-          </div>
+          <h1 className="brand-title">Gym Buddy</h1>
+          <span
+            className={`day-badge ${activePlan.isRestDay ? 'rest' : ''}`}
+            data-testid="active-day-badge"
+          >
+            {dayInfo.short} · {activePlan.shortTitle}
+          </span>
         </div>
-        <div
-          className={`day-badge ${activePlan.isRestDay ? 'rest' : ''}`}
-          data-testid="active-day-badge"
-        >
-          <span>{dayInfo.short}</span>
-          <span>·</span>
-          <span>{activePlan.shortTitle}</span>
+
+        <div className="top-actions">
+          <button
+            type="button"
+            className={`top-icon-btn ${state.autoRestTimer ? 'active' : ''}`}
+            onClick={() => setRestTriggerKey((k) => k + 1)}
+            aria-label="Start rest timer"
+            data-testid="manual-rest-btn"
+            title="Start rest timer"
+          >
+            <Timer size={18} />
+          </button>
+          <button
+            type="button"
+            className="top-icon-btn"
+            onClick={() => setCustomizerOpen(true)}
+            aria-label="Customize week"
+            data-testid="customize-week-btn"
+            title="Customize week"
+          >
+            <SlidersHorizontal size={17} />
+          </button>
         </div>
       </header>
 
-      <main
-        className="main-content"
-        style={activeTab === 'music' ? { display: 'none' } : undefined}
-      >
+      <main className="main-content">
         {activeTab === 'workout' && (
           <>
+            {/* Sleek 7-day Strip */}
             <WeeklyBar
               schedule={state.schedule}
               selectedDay={selectedDay}
               todayKey={todayKey}
               onSelectDay={handleSelectDay}
-              onOpenCustomizer={() => setCustomizerOpen(true)}
             />
 
-            <section className="surface-card">
-              <div className="surface-card-header">
-                <div>
-                  <p className="section-label">
-                    {dayInfo.full}
-                    {selectedDay === todayKey ? ' · Today' : ''}
-                  </p>
-                  <h2 className="section-title" data-testid="active-workout-title">
-                    {activePlan.title}
-                  </h2>
-                </div>
-                {!activePlan.isRestDay && (
-                  <span className="pill-badge info">
-                    {completedWorkingSets}/{totalWorkingSets} sets
-                  </span>
-                )}
+            {/* Compact Day Banner + Integrated Progress Bar */}
+            <section className="day-summary-strip" data-testid="daily-progress-card">
+              <div className="day-summary-row">
+                <h2 className="day-summary-title" data-testid="active-workout-title">
+                  {activePlan.title}
+                </h2>
+                <span
+                  className={`micro-chip ${completedPercent >= 100 ? 'done' : 'accent'}`}
+                  data-testid="daily-progress-percent"
+                >
+                  {completedPercent}%
+                </span>
               </div>
-              <p className="section-desc">{activePlan.subtitle}</p>
-
-              {!activePlan.isRestDay && (
-                <div className="auto-rest-row">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Timer size={15} style={{ color: 'var(--accent-primary)' }} />
-                    <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                      Auto Rest Timer ({state.defaultRestSeconds}s)
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <button
-                      type="button"
-                      className={`btn btn-compact ${
-                        state.autoRestTimer ? 'btn-primary' : 'btn-secondary'
-                      }`}
-                      data-testid="auto-rest-toggle"
-                      onClick={() =>
-                        setState((prev) => ({ ...prev, autoRestTimer: !prev.autoRestTimer }))
-                      }
-                    >
-                      {state.autoRestTimer ? 'ON' : 'OFF'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-compact"
-                      data-testid="manual-rest-btn"
-                      onClick={() => setRestTriggerKey((k) => k + 1)}
-                    >
-                      Rest Now
-                    </button>
-                  </div>
-                </div>
-              )}
+              <div
+                className="progress-track"
+                role="progressbar"
+                aria-valuenow={completedPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div
+                  className="progress-fill"
+                  style={{ width: `${Math.min(100, completedPercent)}%` }}
+                />
+              </div>
             </section>
 
-            {/* Quick-access Warm Up & Dead Hangs on Gym Days */}
+            {/* Quick Strip for Warm Up & Dead Hangs on Gym Days */}
             {!activePlan.isRestDay && (
-              <>
-                <section className="collapsible-card" data-testid="quick-warmup-card">
-                  <button
-                    type="button"
-                    className="collapsible-trigger"
-                    onClick={() => setWarmUpOpen((v) => !v)}
-                    aria-expanded={warmUpOpen}
-                  >
-                    <div className="collapsible-title-wrap">
-                      <div className="collapsible-icon warmup">
-                        <Flame size={18} />
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-                          Warm Up (3 Phases)
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                          {completedWarmUpItems}/{totalWarmUpItems} done · Quick pre-session prep
-                        </div>
-                      </div>
-                    </div>
-                    {warmUpOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                  </button>
-                  {warmUpOpen && (
-                    <div className="collapsible-body">
-                      {WARM_UP_PHASES.map((phase) => (
-                        <div
-                          key={phase.id}
-                          style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}
-                        >
-                          <p className="section-label" style={{ margin: 0 }}>
-                            {phase.title}
-                          </p>
-                          {phase.exercises.map((ex) =>
-                            renderChecklistExercise(
-                              ex,
-                              Boolean(checklist.warmUpChecked[ex.id]),
-                              () =>
-                                updateChecklist((prev) => ({
-                                  ...prev,
-                                  warmUpChecked: {
-                                    ...prev.warmUpChecked,
-                                    [ex.id]: !prev.warmUpChecked[ex.id],
-                                  },
-                                })),
-                              'quick',
-                              ex.name,
-                              ex.targetReps
-                            )
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
+              <div className="quick-strip-grid">
+                <button
+                  type="button"
+                  className={`quick-pill-btn ${completedWarmUpItems === totalWarmUpItems ? 'done' : ''}`}
+                  data-testid="quick-warmup-card"
+                  onClick={() => handleSelectTab('warmup')}
+                >
+                  <Flame size={15} className="quick-icon warmup" />
+                  <span>Warm Up</span>
+                  <span className="quick-count">
+                    {completedWarmUpItems}/{totalWarmUpItems}
+                  </span>
+                </button>
 
-                <section className="collapsible-card" data-testid="quick-deadhangs-card">
-                  <button
-                    type="button"
-                    className="collapsible-trigger"
-                    onClick={() => setDeadHangsOpen((v) => !v)}
-                    aria-expanded={deadHangsOpen}
-                  >
-                    <div className="collapsible-title-wrap">
-                      <div className="collapsible-icon hangs">
-                        <Sparkles size={18} />
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-                          {DEAD_HANGS_EXERCISE.name} (2 sets)
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                          {completedDeadHangs}/2 sets · After warm-up or end of session
-                        </div>
-                      </div>
-                    </div>
-                    {deadHangsOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                  </button>
-                  {deadHangsOpen && (
-                    <div className="collapsible-body">
-                      <p className="section-desc" style={{ marginTop: 10 }}>
-                        {DEAD_HANGS_EXERCISE.targetReps} — {DEAD_HANGS_EXERCISE.spineCue}
-                      </p>
-                      <button
-                        type="button"
-                        className={`btn btn-compact ${
-                          openDemoKey === 'dead-hangs' ? 'btn-primary' : 'btn-secondary'
-                        }`}
-                        style={{ width: '100%' }}
-                        onClick={() => toggleDemo('dead-hangs')}
-                        data-testid="demo-toggle-daily-dead-hangs"
-                      >
-                        <Box size={15} />
-                        <span>
-                          {openDemoKey === 'dead-hangs' ? 'Hide 3D Form Demo' : '3D Form Demo'}
-                        </span>
-                      </button>
-                      {openDemoKey === 'dead-hangs' && (
-                        <FormDemoDrawer
-                          exerciseName={DEAD_HANGS_EXERCISE.name}
-                          talktofitId={DEAD_HANGS_EXERCISE.talktofitId}
-                          formCues={DEAD_HANGS_EXERCISE.formCues}
-                          spineCue={DEAD_HANGS_EXERCISE.spineCue}
-                        />
-                      )}
-                      {DEAD_HANGS_EXERCISE.timer && (
-                        <HoldTimer
-                          spec={DEAD_HANGS_EXERCISE.timer}
-                          testIdPrefix={DEAD_HANGS_EXERCISE.id}
-                        />
-                      )}
-                      <div className="hang-sets-row">
-                        {[0, 1].map((idx) => {
-                          const done = Boolean(checklist.deadHangsSets[idx]);
-                          return (
-                            <button
-                              key={idx}
-                              type="button"
-                              className={`check-row ${done ? 'checked' : ''}`}
-                              onClick={() =>
-                                updateChecklist((prev) => {
-                                  const next = [...prev.deadHangsSets];
-                                  next[idx] = !next[idx];
-                                  return { ...prev, deadHangsSets: next };
-                                })
-                              }
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className="check-circle">
-                                  <Check size={14} strokeWidth={3} />
-                                </span>
-                                <span style={{ fontWeight: 700 }}>Set {idx + 1}</span>
-                              </div>
-                              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                                5–10s+
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </section>
-              </>
+                <button
+                  type="button"
+                  className={`quick-pill-btn ${completedDeadHangs === 2 ? 'done' : ''}`}
+                  data-testid="quick-deadhangs-card"
+                  onClick={() => setDeadHangsOpen((v) => !v)}
+                  aria-expanded={deadHangsOpen}
+                >
+                  <Sparkles size={15} className="quick-icon hangs" />
+                  <span>Dead Hangs</span>
+                  <span className="quick-count">{completedDeadHangs}/2</span>
+                </button>
+              </div>
             )}
 
-            {/* Main Workout Exercises (Gym Days) */}
+            {/* Expandable Dead Hangs Bar */}
+            {!activePlan.isRestDay && deadHangsOpen && (
+              <section className="exercise-card" style={{ padding: 12 }}>
+                <div className="exercise-card-top">
+                  <div className="exercise-title-col">
+                    <h3 className="exercise-name">Dead Hangs</h3>
+                    <span className="micro-chip">2 sets · 5–10s+</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`demo-3d-btn small ${openDemoKey === 'dead-hangs' ? 'open' : ''}`}
+                    onClick={() => toggleDemo('dead-hangs')}
+                    data-testid="demo-toggle-daily-dead-hangs"
+                  >
+                    {openDemoKey === 'dead-hangs' ? <X size={14} /> : <Box size={14} />}
+                    <span>{openDemoKey === 'dead-hangs' ? 'Close' : '3D'}</span>
+                  </button>
+                </div>
+
+                {openDemoKey === 'dead-hangs' && (
+                  <FormDemoDrawer
+                    exerciseName={DEAD_HANGS_EXERCISE.name}
+                    talktofitId={DEAD_HANGS_EXERCISE.talktofitId}
+                    formCues={DEAD_HANGS_EXERCISE.formCues}
+                    spineCue={DEAD_HANGS_EXERCISE.spineCue}
+                  />
+                )}
+
+                {DEAD_HANGS_EXERCISE.timer && (
+                  <HoldTimer
+                    spec={DEAD_HANGS_EXERCISE.timer}
+                    testIdPrefix={DEAD_HANGS_EXERCISE.id}
+                  />
+                )}
+
+                <div className="hang-sets-row">
+                  {[0, 1].map((idx) => {
+                    const done = Boolean(checklist.deadHangsSets[idx]);
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        className={`check-row ${done ? 'checked' : ''}`}
+                        onClick={() =>
+                          updateChecklist((prev) => {
+                            const next = [...prev.deadHangsSets];
+                            next[idx] = !next[idx];
+                            return { ...prev, deadHangsSets: next };
+                          })
+                        }
+                      >
+                        <span className="check-circle">
+                          <Check size={14} strokeWidth={3} />
+                        </span>
+                        <span style={{ fontWeight: 700 }}>Set {idx + 1}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Main Exercises */}
             {!activePlan.isRestDay &&
               activePlan.exercises.map((ex, idx) => {
                 const variantKey = getActiveVariantKey(ex);
@@ -654,38 +573,31 @@ export default function App() {
                 );
               })}
 
-            {/* Every Day (including Rest Days): Daily Sciatica Stretches */}
+            {/* Daily Sciatica Stretches (always expanded on Rest Days, compact collapsible on Gym Days) */}
             <section className="collapsible-card" data-testid="daily-sciatica-card">
               <button
                 type="button"
-                className="collapsible-trigger"
+                className="collapsible-trigger compact"
                 onClick={() => setSciaticaQuickOpen((v) => !v)}
                 aria-expanded={sciaticaQuickOpen || activePlan.isRestDay}
               >
                 <div className="collapsible-title-wrap">
-                  <div className="collapsible-icon sciatica">
-                    <HeartPulse size={18} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-                      Daily Sciatica Stretches
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      {completedSciatica}/{DAILY_SCIATICA_STRETCHES.length} done · Every day
-                      including Rest days
-                    </div>
-                  </div>
+                  <HeartPulse size={16} style={{ color: 'var(--accent-purple)' }} />
+                  <span style={{ fontWeight: 700, fontSize: '0.92rem' }}>Sciatica Stretches</span>
+                  <span className="micro-chip">
+                    {completedSciatica}/{DAILY_SCIATICA_STRETCHES.length}
+                  </span>
                 </div>
                 {sciaticaQuickOpen || activePlan.isRestDay ? (
-                  <ChevronUp size={18} />
+                  <ChevronUp size={16} />
                 ) : (
-                  <ChevronDown size={18} />
+                  <ChevronDown size={16} />
                 )}
               </button>
               {(sciaticaQuickOpen || activePlan.isRestDay) && (
-                <div className="collapsible-body" style={{ paddingTop: 10 }}>
-                  {DAILY_SCIATICA_STRETCHES.map((stretch, idx) =>
-                    renderChecklistExercise(
+                <div className="collapsible-body" style={{ paddingTop: 8 }}>
+                  {DAILY_SCIATICA_STRETCHES.map((stretch) =>
+                    renderCompactMoveRow(
                       stretch,
                       Boolean(checklist.sciaticaChecked[stretch.id]),
                       () =>
@@ -697,7 +609,7 @@ export default function App() {
                           },
                         })),
                       'quick',
-                      `${idx + 1}. ${stretch.name}`,
+                      stretch.name,
                       `${stretch.sets} × ${stretch.targetReps}`
                     )
                   )}
@@ -705,12 +617,10 @@ export default function App() {
               )}
             </section>
 
-            {/* Daily Completion Progress, 20m Cardio, 10K Steps, Finish Workout & History */}
+            {/* Compact Cardio + 10K Steps + Finish */}
             <DailyGoalsCard
               isRestDay={activePlan.isRestDay}
               checklist={checklist}
-              completedPercent={completedPercent}
-              completedSummaryText={completedSummaryText}
               history={state.history}
               onUpdateChecklist={updateChecklist}
               onFinishWorkout={handleFinishWorkout}
@@ -718,16 +628,21 @@ export default function App() {
           </>
         )}
 
+        {/* TAB 2: WARM UP */}
         {activeTab === 'warmup' && (
           <>
+            <div className="tab-header-row">
+              <h2 className="day-summary-title">Warm Up</h2>
+              <span className="micro-chip accent">
+                {completedWarmUpItems}/{totalWarmUpItems}
+              </span>
+            </div>
             {WARM_UP_PHASES.map((phase) => (
-              <section key={phase.id} className="surface-card">
-                <p className="section-label">Warm Up</p>
-                <h2 className="section-title">{phase.title}</h2>
-                <p className="section-desc">{phase.subtitle}</p>
-                <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
+              <section key={phase.id} className="phase-group">
+                <p className="phase-label">{phase.title}</p>
+                <div className="compact-moves-list">
                   {phase.exercises.map((ex) =>
-                    renderChecklistExercise(
+                    renderCompactMoveRow(
                       ex,
                       Boolean(checklist.warmUpChecked[ex.id]),
                       () =>
@@ -749,17 +664,18 @@ export default function App() {
           </>
         )}
 
+        {/* TAB 3: SCIATICA */}
         {activeTab === 'sciatica' && (
-          <section className="surface-card">
-            <p className="section-label">Daily Recovery</p>
-            <h2 className="section-title">Daily Sciatica Stretches</h2>
-            <p className="section-desc">
-              Every day, including rest days ({completedSciatica}/{DAILY_SCIATICA_STRETCHES.length}{' '}
-              completed).
-            </p>
-            <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
-              {DAILY_SCIATICA_STRETCHES.map((stretch, idx) =>
-                renderChecklistExercise(
+          <>
+            <div className="tab-header-row">
+              <h2 className="day-summary-title">Daily Sciatica</h2>
+              <span className="micro-chip accent">
+                {completedSciatica}/{DAILY_SCIATICA_STRETCHES.length}
+              </span>
+            </div>
+            <div className="compact-moves-list">
+              {DAILY_SCIATICA_STRETCHES.map((stretch) =>
+                renderCompactMoveRow(
                   stretch,
                   Boolean(checklist.sciaticaChecked[stretch.id]),
                   () =>
@@ -771,34 +687,14 @@ export default function App() {
                       },
                     })),
                   'tab-sci',
-                  `${idx + 1}. ${stretch.name}`,
+                  stretch.name,
                   `${stretch.sets} × ${stretch.targetReps}`
                 )
               )}
             </div>
-          </section>
+          </>
         )}
-
-        {activeTab === 'music' && null}
       </main>
-
-      {/* Root-level persistent opt-in YouTube Music IFrame player */}
-      <YouTubeMusicPlayer
-        playlists={state.playlists}
-        isMusicTabActive={activeTab === 'music'}
-        onSavePlaylist={(playlist) =>
-          setState((prev) => ({
-            ...prev,
-            playlists: [playlist, ...prev.playlists],
-          }))
-        }
-        onDeletePlaylist={(id) =>
-          setState((prev) => ({
-            ...prev,
-            playlists: prev.playlists.filter((p) => p.id !== id),
-          }))
-        }
-      />
 
       <RestTimerBar
         triggerKey={restTriggerKey}
@@ -816,6 +712,7 @@ export default function App() {
         onClose={() => setCustomizerOpen(false)}
       />
 
+      {/* 3-Tab Bottom Navigation (Workout, Warm Up, Sciatica) */}
       <nav className="bottom-nav" aria-label="Primary navigation">
         <button
           type="button"
@@ -840,14 +737,6 @@ export default function App() {
         >
           <HeartPulse size={20} />
           <span>Sciatica</span>
-        </button>
-        <button
-          type="button"
-          className={`nav-tab ${activeTab === 'music' ? 'active' : ''}`}
-          onClick={() => handleSelectTab('music')}
-        >
-          <Music size={20} />
-          <span>Music</span>
         </button>
       </nav>
     </div>

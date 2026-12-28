@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw, Timer } from 'lucide-react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { TimerSpec } from '../data/workouts';
 
 interface HoldTimerProps {
@@ -19,7 +19,7 @@ function triggerSilentAlert(): void {
       navigator.vibrate([180, 90, 180]);
     }
   } catch {
-    // Vibration API unavailable or blocked
+    // Ignore when unavailable
   }
 }
 
@@ -34,9 +34,7 @@ export function HoldTimer({ spec, testIdPrefix }: HoldTimerProps) {
     if (!running) return;
     intervalRef.current = window.setInterval(() => {
       setSeconds((prev) => {
-        if (spec.mode === 'stopwatch') {
-          return prev + 1;
-        }
+        if (spec.mode === 'stopwatch') return prev + 1;
         if (prev <= 1) {
           setRunning(false);
           setFinished(true);
@@ -73,43 +71,38 @@ export function HoldTimer({ spec, testIdPrefix }: HoldTimerProps) {
 
   return (
     <div
-      className={`hold-timer-bar ${running ? 'running' : ''} ${finished ? 'timer-flash' : ''}`}
+      className={`hold-timer-pill ${running ? 'running' : ''} ${finished ? 'timer-flash' : ''}`}
       data-testid={`hold-timer-${testIdPrefix}`}
     >
-      <div className="hold-timer-left">
-        <Timer size={16} className="hold-timer-icon" />
-        <div>
-          <div className="hold-timer-label">
-            {finished ? 'Hold Complete!' : spec.label}
-          </div>
-          <div className="hold-timer-clock" data-testid={`hold-timer-clock-${testIdPrefix}`}>
-            {formatClock(seconds)}
-          </div>
-        </div>
-      </div>
+      <button
+        type="button"
+        className="hold-timer-main-btn"
+        onClick={handleToggle}
+        data-testid={`hold-timer-toggle-${testIdPrefix}`}
+        aria-label={running ? `Pause ${spec.label}` : `Start ${spec.label}`}
+      >
+        <span className="hold-timer-play-dot">
+          {running ? <Pause size={13} /> : <Play size={13} />}
+        </span>
+        <span className="hold-timer-clock" data-testid={`hold-timer-clock-${testIdPrefix}`}>
+          {formatClock(seconds)}
+        </span>
+        <span className="hold-timer-tag">
+          {finished ? 'Done' : spec.mode === 'stopwatch' ? 'Hang' : 'Hold'}
+        </span>
+      </button>
 
-      <div className="hold-timer-actions">
+      {(running || seconds !== initialSeconds) && (
         <button
           type="button"
-          className={`btn btn-compact ${running ? 'btn-secondary' : 'btn-primary'}`}
-          onClick={handleToggle}
-          data-testid={`hold-timer-toggle-${testIdPrefix}`}
-          aria-label={running ? `Pause ${spec.label}` : `Start ${spec.label}`}
-        >
-          {running ? <Pause size={15} /> : <Play size={15} />}
-          <span>{running ? 'Pause' : finished ? 'Again' : 'Start'}</span>
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          style={{ width: 40, height: 40 }}
+          className="hold-timer-reset-btn"
           onClick={handleReset}
           data-testid={`hold-timer-reset-${testIdPrefix}`}
           aria-label={`Reset ${spec.label}`}
         >
-          <RotateCcw size={15} />
+          <RotateCcw size={13} />
         </button>
-      </div>
+      )}
     </div>
   );
 }

@@ -39,29 +39,19 @@ export function CustomizeWeekModal({
       }}
     >
       <div className="modal-sheet">
-        <div className="modal-header">
-          <div>
-            <p className="section-label" style={{ marginBottom: 2 }}>
-              Schedule Customizer
-            </p>
-            <h2 id="customize-week-title" className="section-title">
-              Customize Week
-            </h2>
-          </div>
+        <div className="modal-header" style={{ marginBottom: 12 }}>
+          <h2 id="customize-week-title" className="section-title">
+            Weekly Split
+          </h2>
           <button
             type="button"
             className="icon-btn"
             onClick={onClose}
-            aria-label="Close customize week drawer"
+            aria-label="Close"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
-
-        <p className="section-desc" style={{ marginBottom: 14 }}>
-          Reassign any weekday to Upper 1, Lower 1, Upper 2, Lower 2, or Rest. Changes save
-          automatically.
-        </p>
 
         <div className="customizer-list">
           {WEEKDAYS.map((day) => (
@@ -90,10 +80,10 @@ export function CustomizeWeekModal({
             className="btn btn-secondary"
             onClick={onResetDefault}
             disabled={isDefault}
-            style={{ opacity: isDefault ? 0.5 : 1 }}
+            style={{ opacity: isDefault ? 0.45 : 1 }}
           >
-            <RotateCcw size={16} />
-            <span>Reset Default</span>
+            <RotateCcw size={15} />
+            <span>Reset</span>
           </button>
           <button type="button" className="btn btn-primary" onClick={onClose}>
             Done

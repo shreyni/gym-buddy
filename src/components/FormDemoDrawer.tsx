@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Eye,
   Gauge,
   Move3d,
   Pause,
   Play,
-  Sparkles,
 } from 'lucide-react';
 import { TALKTOFIT_CATALOG, type TalktoFitMistake } from '../data/talktofitCatalog';
 import { ExercisePlayer } from '../talktofit';
@@ -38,8 +39,8 @@ export function FormDemoDrawer({
   const [musclesOn, setMusclesOn] = useState(true);
   const [showMistake, setShowMistake] = useState(false);
   const [mistakeIndex, setMistakeIndex] = useState(0);
+  const [tipsOpen, setTipsOpen] = useState(false);
 
-  // Mount single ExercisePlayer WebGL instance when drawer mounts and dispose cleanly on unmount
   useEffect(() => {
     if (!meta || !canvasRef.current) return;
     let cancelled = false;
@@ -56,7 +57,7 @@ export function FormDemoDrawer({
       player = new ExercisePlayer(canvasRef.current, {
         data: `${import.meta.env.BASE_URL}talktofit`,
         accent: 0x38bdf8,
-        background: 0x0b0f17,
+        background: 0x0d1320,
       });
       playerRef.current = player;
 
@@ -65,18 +66,16 @@ export function FormDemoDrawer({
         .load(meta.id, 'male', opacity)
         .then((ok) => {
           if (cancelled) return;
-          if (!ok) {
-            setLoadError('Could not load 3D clip.');
-          }
+          if (!ok) setLoadError('3D clip unavailable');
           setLoading(false);
         })
         .catch((err) => {
           if (cancelled) return;
-          setLoadError(err instanceof Error ? err.message : '3D viewer unavailable.');
+          setLoadError(err instanceof Error ? err.message : '3D unavailable');
           setLoading(false);
         });
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'WebGL context unavailable.');
+      setLoadError(err instanceof Error ? err.message : 'WebGL unavailable');
       setLoading(false);
     }
 
@@ -93,14 +92,10 @@ export function FormDemoDrawer({
     };
   }, [meta]);
 
-  // Sync speed toggle (1x / 0.5x)
   useEffect(() => {
-    const player = playerRef.current;
-    if (!player) return;
-    player.speed = slowMo ? 0.5 : 1;
+    if (playerRef.current) playerRef.current.speed = slowMo ? 0.5 : 1;
   }, [slowMo]);
 
-  // Sync play/pause
   useEffect(() => {
     const player = playerRef.current;
     if (!player) return;
@@ -108,14 +103,12 @@ export function FormDemoDrawer({
     else player.pause();
   }, [playing]);
 
-  // Sync active muscle highlight toggle
   useEffect(() => {
     const player = playerRef.current;
     if (!player || showMistake) return;
     player.select(musclesOn ? 0 : -1);
   }, [musclesOn, showMistake]);
 
-  // Sync Good Form vs Common Mistake comparison
   useEffect(() => {
     const player = playerRef.current;
     if (!player || loading) return;
@@ -139,75 +132,92 @@ export function FormDemoDrawer({
               ref={canvasRef}
               className="viewer-canvas"
               data-testid="talktofit-canvas"
-              aria-label={`3D form demonstration for ${exerciseName}`}
+              aria-label={`3D demo: ${exerciseName}`}
             />
-            <div className="viewer-orbit-hint">
-              <Move3d size={13} />
-              <span>Drag to orbit · Silent 3D</span>
+
+            {/* Top Segmented Form Switch (Good vs Mistake) */}
+            <div className="viewer-top-bar">
+              {mistakes.length > 0 ? (
+                <div className="viewer-segmented" role="group" aria-label="Form mode">
+                  <button
+                    type="button"
+                    className={`seg-btn ${!showMistake ? 'active-good' : ''}`}
+                    onClick={() => setShowMistake(false)}
+                  >
+                    <CheckCircle2 size={13} />
+                    <span>Good</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`seg-btn ${showMistake ? 'active-bad' : ''}`}
+                    onClick={() => setShowMistake(true)}
+                    data-testid="demo-mistake-toggle"
+                  >
+                    <AlertTriangle size={13} />
+                    <span>Mistake</span>
+                  </button>
+                </div>
+              ) : (
+                <span className="viewer-pill good">
+                  <CheckCircle2 size={12} />
+                  <span>Good Form</span>
+                </span>
+              )}
+
+              <span className="viewer-orbit-pill">
+                <Move3d size={12} />
+                <span>360°</span>
+              </span>
             </div>
-            {showMistake && activeMistake ? (
-              <div className="viewer-mode-badge mistake" data-testid="demo-mode-badge">
-                <AlertTriangle size={13} />
-                <span>Common Mistake: {activeMistake.label}</span>
-              </div>
-            ) : (
-              <div className="viewer-mode-badge good" data-testid="demo-mode-badge">
-                <CheckCircle2 size={13} />
-                <span>Good Form</span>
+
+            {showMistake && activeMistake && (
+              <div className="viewer-mistake-caption" data-testid="demo-mode-badge">
+                {activeMistake.label}
               </div>
             )}
-            {loading && (
-              <div className="viewer-overlay-state">Loading 3D form demo…</div>
+            {!showMistake && (
+              <span className="sr-only" data-testid="demo-mode-badge">
+                Good Form
+              </span>
             )}
-            {loadError && !loading && (
-              <div className="viewer-overlay-state error">{loadError}</div>
-            )}
-          </div>
 
-          <div className="viewer-controls-grid">
-            <button
-              type="button"
-              className={`btn btn-compact ${playing ? 'btn-secondary' : 'btn-primary'}`}
-              onClick={() => setPlaying((p) => !p)}
-              data-testid="demo-play-toggle"
-            >
-              {playing ? <Pause size={14} /> : <Play size={14} />}
-              <span>{playing ? 'Pause' : 'Play'}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`btn btn-compact ${slowMo ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setSlowMo((s) => !s)}
-              data-testid="demo-speed-toggle"
-            >
-              <Gauge size={14} />
-              <span>{slowMo ? '0.5x Slow' : '1x Speed'}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`btn btn-compact ${musclesOn && !showMistake ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => {
-                if (showMistake) setShowMistake(false);
-                setMusclesOn((m) => !m);
-              }}
-              data-testid="demo-muscles-toggle"
-            >
-              <Eye size={14} />
-              <span>Muscles: {musclesOn ? 'ON' : 'OFF'}</span>
-            </button>
-
-            {mistakes.length > 0 && (
+            {/* Floating Bottom Controls */}
+            <div className="viewer-floating-controls">
               <button
                 type="button"
-                className={`btn btn-compact ${showMistake ? 'btn-danger-soft' : 'btn-secondary'}`}
-                onClick={() => setShowMistake((m) => !m)}
-                data-testid="demo-mistake-toggle"
+                className={`viewer-ctrl-btn ${!playing ? 'active' : ''}`}
+                onClick={() => setPlaying((p) => !p)}
+                data-testid="demo-play-toggle"
+                aria-label={playing ? 'Pause 3D' : 'Play 3D'}
               >
-                <AlertTriangle size={14} />
-                <span>{showMistake ? 'Show Good' : 'vs Mistake'}</span>
+                {playing ? <Pause size={14} /> : <Play size={14} />}
               </button>
+              <button
+                type="button"
+                className={`viewer-ctrl-btn ${slowMo ? 'active' : ''}`}
+                onClick={() => setSlowMo((s) => !s)}
+                data-testid="demo-speed-toggle"
+              >
+                <Gauge size={13} />
+                <span>{slowMo ? '0.5x' : '1x'}</span>
+              </button>
+              <button
+                type="button"
+                className={`viewer-ctrl-btn ${musclesOn && !showMistake ? 'active' : ''}`}
+                onClick={() => {
+                  if (showMistake) setShowMistake(false);
+                  setMusclesOn((m) => !m);
+                }}
+                data-testid="demo-muscles-toggle"
+              >
+                <Eye size={13} />
+                <span>Muscles</span>
+              </button>
+            </div>
+
+            {loading && <div className="viewer-overlay-state">Loading 3D…</div>}
+            {loadError && !loading && (
+              <div className="viewer-overlay-state error">{loadError}</div>
             )}
           </div>
 
@@ -217,7 +227,7 @@ export function FormDemoDrawer({
                 <button
                   key={m.id}
                   type="button"
-                  className={`preset-chip ${idx === mistakeIndex ? 'active' : ''}`}
+                  className={`mini-chip ${idx === mistakeIndex ? 'active' : ''}`}
                   onClick={() => setMistakeIndex(idx)}
                 >
                   {m.label}
@@ -226,34 +236,44 @@ export function FormDemoDrawer({
             </div>
           )}
 
-          {meta.muscles.length > 0 && (
+          {/* Compact muscle tags + optional collapsible Tips */}
+          <div className="viewer-footer-row">
             <div className="muscle-chips-row">
-              {meta.muscles.map((m) => (
-                <span key={m.name} className="pill-badge info">
-                  {m.name} ({Math.round(m.share * 100)}%)
+              {meta.muscles.slice(0, 3).map((m) => (
+                <span key={m.name} className="muscle-tag">
+                  {m.name}
                 </span>
               ))}
             </div>
+            <button
+              type="button"
+              className="tips-toggle-btn"
+              onClick={() => setTipsOpen((v) => !v)}
+            >
+              <span>Tips</span>
+              {tipsOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            </button>
+          </div>
+
+          {tipsOpen && (
+            <ul className="compact-cues-list">
+              {spineCue && <li className="cue-highlight">{spineCue}</li>}
+              {formCues.map((cue, i) => (
+                <li key={i}>{cue}</li>
+              ))}
+            </ul>
           )}
         </>
       ) : (
-        <div className="cues-only-banner" data-testid="form-cues-fallback">
-          <Sparkles size={15} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
-          <span>Step-by-step Form Cues for {exerciseName}</span>
+        <div className="cues-only-box" data-testid="form-cues-fallback">
+          {spineCue && <div className="cue-highlight-pill">{spineCue}</div>}
+          <ul className="compact-cues-list">
+            {formCues.map((cue, i) => (
+              <li key={i}>{cue}</li>
+            ))}
+          </ul>
         </div>
       )}
-
-      {spineCue && (
-        <div className="drawer-spine-note">
-          <strong>Spine safety:</strong> {spineCue}
-        </div>
-      )}
-
-      <ol className="form-cues-list">
-        {formCues.map((cue, i) => (
-          <li key={i}>{cue}</li>
-        ))}
-      </ol>
     </div>
   );
 }
