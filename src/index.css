@@ -70,6 +70,7 @@ button {
   border: none;
   background: none;
   padding: 0;
+  touch-action: manipulation;
 }
 
 button:focus-visible,
