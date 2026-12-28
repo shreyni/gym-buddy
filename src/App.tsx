@@ -1,33 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Dumbbell, Flame, HeartPulse, Music } from 'lucide-react';
 import {
+  DAILY_SCIATICA_STRETCHES,
+  DEAD_HANGS_EXERCISE,
+  WARM_UP_PHASES,
+  WEEKDAYS,
+  WORKOUT_DAYS,
+} from './data/workouts';
+import {
   getTodayWeekdayKey,
   loadGymBuddyState,
   saveGymBuddyState,
   type GymBuddyState,
   type WeekdayKey,
-  type WorkoutDayId,
 } from './utils/storage';
 
 type TabId = 'workout' | 'warmup' | 'sciatica' | 'music';
-
-const WEEKDAY_LABELS: Record<WeekdayKey, string> = {
-  mon: 'Mon',
-  tue: 'Tue',
-  wed: 'Wed',
-  thu: 'Thu',
-  fri: 'Fri',
-  sat: 'Sat',
-  sun: 'Sun',
-};
-
-const WORKOUT_BADGE_LABELS: Record<WorkoutDayId, string> = {
-  upper1: 'Upper 1',
-  lower1: 'Lower 1',
-  upper2: 'Upper 2',
-  lower2: 'Lower 2',
-  rest: 'Rest Day',
-};
 
 export default function App() {
   const [state] = useState<GymBuddyState>(() => loadGymBuddyState());
@@ -39,7 +27,8 @@ export default function App() {
   }, [state]);
 
   const activeWorkoutId = state.schedule[selectedDay];
-  const isRestDay = activeWorkoutId === 'rest';
+  const activePlan = WORKOUT_DAYS[activeWorkoutId];
+  const dayInfo = WEEKDAYS.find((d) => d.key === selectedDay) ?? WEEKDAYS[0];
 
   return (
     <div className="app-shell">
@@ -53,36 +42,72 @@ export default function App() {
             <p className="brand-subtitle">Back-friendly 4-day split</p>
           </div>
         </div>
-        <div className={`day-badge ${isRestDay ? 'rest' : ''}`} data-testid="active-day-badge">
-          <span>{WEEKDAY_LABELS[selectedDay]}</span>
+        <div
+          className={`day-badge ${activePlan.isRestDay ? 'rest' : ''}`}
+          data-testid="active-day-badge"
+        >
+          <span>{dayInfo.short}</span>
           <span>·</span>
-          <span>{WORKOUT_BADGE_LABELS[activeWorkoutId]}</span>
+          <span>{activePlan.shortTitle}</span>
         </div>
       </header>
 
       <main className="main-content">
         {activeTab === 'workout' && (
-          <section className="surface-card">
-            <p className="section-label">Active Program</p>
-            <h2 className="section-title">
-              {WEEKDAY_LABELS[selectedDay]} — {WORKOUT_BADGE_LABELS[activeWorkoutId]}
-            </h2>
-            <p className="section-desc">
-              Mobile-first workout workspace ready. Workout data, weekly schedule, set logger,
-              timers, and 3D form demos will plug directly into this shell.
-            </p>
-          </section>
+          <>
+            <section className="surface-card">
+              <p className="section-label">Active Program</p>
+              <h2 className="section-title">{activePlan.title}</h2>
+              <p className="section-desc">{activePlan.subtitle}</p>
+            </section>
+            {!activePlan.isRestDay && (
+              <section className="surface-card">
+                <p className="section-label">Daily 2 Sets</p>
+                <h3 className="section-title">{DEAD_HANGS_EXERCISE.name}</h3>
+                <p className="section-desc">
+                  {DEAD_HANGS_EXERCISE.sets} sets · {DEAD_HANGS_EXERCISE.targetReps} —{' '}
+                  {DEAD_HANGS_EXERCISE.spineCue}
+                </p>
+              </section>
+            )}
+            {activePlan.exercises.map((ex) => (
+              <section key={ex.id} className="surface-card">
+                <div className="surface-card-header">
+                  <h3 className="section-title">{ex.name}</h3>
+                  <span className="pill-badge info">
+                    {ex.sets} × {ex.targetReps}
+                  </span>
+                </div>
+                {ex.swappedFrom && (
+                  <p className="section-desc">
+                    Swapped from {ex.swappedFrom}
+                    {ex.alternative ? ` · Alt: ${ex.alternative.name}` : ''}
+                  </p>
+                )}
+                {ex.spineCue && <p className="section-desc">Spine cue: {ex.spineCue}</p>}
+              </section>
+            ))}
+          </>
         )}
 
         {activeTab === 'warmup' && (
-          <section className="surface-card">
-            <p className="section-label">Pre-Session Prep</p>
-            <h2 className="section-title">3-Phase Warm Up</h2>
-            <p className="section-desc">
-              Pulse raises, dynamic mobility, and activation drills to prime joints and spine before
-              lifting.
-            </p>
-          </section>
+          <>
+            {WARM_UP_PHASES.map((phase) => (
+              <section key={phase.id} className="surface-card">
+                <p className="section-label">Warm Up</p>
+                <h2 className="section-title">{phase.title}</h2>
+                <p className="section-desc">{phase.subtitle}</p>
+                <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
+                  {phase.exercises.map((ex) => (
+                    <div key={ex.id} className="surface-card-header">
+                      <span>{ex.name}</span>
+                      <span className="pill-badge">{ex.targetReps}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </>
         )}
 
         {activeTab === 'sciatica' && (
@@ -90,9 +115,20 @@ export default function App() {
             <p className="section-label">Daily Recovery</p>
             <h2 className="section-title">Daily Sciatica Stretches</h2>
             <p className="section-desc">
-              7 spine-friendly mobility and nerve-relief movements scheduled every day, including
-              rest days.
+              Every day, including rest days ({DAILY_SCIATICA_STRETCHES.length} movements).
             </p>
+            <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+              {DAILY_SCIATICA_STRETCHES.map((stretch, idx) => (
+                <div key={stretch.id} className="surface-card-header">
+                  <span>
+                    {idx + 1}. {stretch.name}
+                  </span>
+                  <span className="pill-badge">
+                    {stretch.sets} × {stretch.targetReps}
+                  </span>
+                </div>
+              ))}
+            </div>
           </section>
         )}
 

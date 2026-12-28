@@ -4,3 +4,9 @@
 [2026-12-27 20:41] Started Task 1: Project Scaffold & Design System
 
 [2026-12-27 20:43] Completed Task 1: Project Scaffold & Design System — initialized Vite + React + TS dark mobile shell, bottom navigation, SVG icon, and localStorage persistence utility; verified build and mobile Chrome viewport.
+
+[2026-12-27 20:44] Started Task 2: Structured Workout Data & Equipment Swaps
+
+[2026-12-27 20:46] Started Task 2: Structured Workout Data & Equipment Swaps
+
+[2026-12-27 20:47] Completed Task 2: Structured Workout Data & Equipment Swaps — authored src/data/workouts.ts with all 4 split days, 3-phase warm up, Dead Hangs, 7 daily sciatica stretches, apartment-gym lower-body swaps & toggleable alternatives, spine cues, and timer specs (zero YouTube URLs); verified build and Chrome UI.
