@@ -1,0 +1,6 @@
+# Gym Buddy — Ralph Loop Progress Log
+# Rule: Append-only. Record [YYYY-MM-DD HH:MM] Started / Completed entries for each task.
+
+[2026-12-27 20:41] Started Task 1: Project Scaffold & Design System
+
+[2026-12-27 20:43] Completed Task 1: Project Scaffold & Design System — initialized Vite + React + TS dark mobile shell, bottom navigation, SVG icon, and localStorage persistence utility; verified build and mobile Chrome viewport.
