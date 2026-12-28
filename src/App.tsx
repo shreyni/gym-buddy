@@ -5,12 +5,13 @@ import {
   ChevronUp,
   Dumbbell,
   Flame,
-  Footprints,
   HeartPulse,
   Music,
   Sparkles,
 } from 'lucide-react';
 import { CustomizeWeekModal } from './components/CustomizeWeekModal';
+import { DailyGoalsCard } from './components/DailyGoalsCard';
+import { ExerciseCard } from './components/ExerciseCard';
 import { WeeklyBar } from './components/WeeklyBar';
 import {
   DAILY_SCIATICA_STRETCHES,
@@ -18,6 +19,7 @@ import {
   WARM_UP_PHASES,
   WEEKDAYS,
   WORKOUT_DAYS,
+  type ExerciseItem,
 } from './data/workouts';
 import {
   createDefaultDailyChecklist,
@@ -28,11 +30,21 @@ import {
   saveGymBuddyState,
   type DailyChecklistState,
   type GymBuddyState,
+  type SetLogEntry,
   type WeekdayKey,
   type WorkoutDayId,
+  type WorkoutHistoryEntry,
 } from './utils/storage';
 
 type TabId = 'workout' | 'warmup' | 'sciatica' | 'music';
+
+function buildInitialSets(exercise: ExerciseItem, lastWeights?: string[]): SetLogEntry[] {
+  return Array.from({ length: exercise.sets }, (_, idx) => ({
+    completed: false,
+    weight: exercise.tracksWeight ? lastWeights?.[idx] ?? lastWeights?.[0] ?? '' : '',
+    reps: exercise.defaultRepsValue,
+  }));
+}
 
 export default function App() {
   const todayKey = getTodayWeekdayKey();
@@ -55,10 +67,26 @@ export default function App() {
   const activePlan = WORKOUT_DAYS[activeWorkoutId];
   const dayInfo = WEEKDAYS.find((d) => d.key === selectedDay) ?? WEEKDAYS[0];
 
-  // Key daily checklist by date + selectedDay so switching days stays clean
+  const daySessionKey = `${dateKey}_${selectedDay}_${activeWorkoutId}`;
   const checklistKey = `${dateKey}_${selectedDay}`;
   const checklist: DailyChecklistState =
     state.dailyChecklists[checklistKey] ?? createDefaultDailyChecklist();
+
+  const dayLogs = state.dailyWorkoutLogs[daySessionKey] ?? {};
+
+  const getActiveVariantKey = (exercise: ExerciseItem) => {
+    const useAlt = Boolean(state.exerciseSwaps[exercise.id]) && Boolean(exercise.alternative);
+    return useAlt && exercise.alternative ? exercise.alternative.id : exercise.id;
+  };
+
+  const getExerciseSets = (exercise: ExerciseItem): SetLogEntry[] => {
+    const variantKey = getActiveVariantKey(exercise);
+    const existing = dayLogs[variantKey]?.sets;
+    if (existing && existing.length === exercise.sets) {
+      return existing;
+    }
+    return buildInitialSets(exercise, state.lastWeights[variantKey]);
+  };
 
   const updateChecklist = (updater: (prev: DailyChecklistState) => DailyChecklistState) => {
     setState((prev) => {
@@ -69,6 +97,157 @@ export default function App() {
           ...prev.dailyChecklists,
           [checklistKey]: updater(current),
         },
+      };
+    });
+  };
+
+  const handleToggleSet = (exercise: ExerciseItem, setIndex: number) => {
+    const variantKey = getActiveVariantKey(exercise);
+    setState((prev) => {
+      const prevDayLogs = prev.dailyWorkoutLogs[daySessionKey] ?? {};
+      const currentSets =
+        prevDayLogs[variantKey]?.sets ??
+        buildInitialSets(exercise, prev.lastWeights[variantKey]);
+
+      const nextSets = currentSets.map((s, idx) =>
+        idx === setIndex ? { ...s, completed: !s.completed } : s
+      );
+
+      // Persist non-empty weights to lastWeights immediately
+      const nextLastWeights = exercise.tracksWeight
+        ? nextSets.map((s, idx) => s.weight.trim() || prev.lastWeights[variantKey]?.[idx] || '')
+        : prev.lastWeights[variantKey];
+
+      return {
+        ...prev,
+        dailyWorkoutLogs: {
+          ...prev.dailyWorkoutLogs,
+          [daySessionKey]: {
+            ...prevDayLogs,
+            [variantKey]: { sets: nextSets },
+          },
+        },
+        lastWeights:
+          exercise.tracksWeight && nextLastWeights
+            ? { ...prev.lastWeights, [variantKey]: nextLastWeights }
+            : prev.lastWeights,
+      };
+    });
+  };
+
+  const handleUpdateSetField = (
+    exercise: ExerciseItem,
+    setIndex: number,
+    field: 'weight' | 'reps',
+    value: string
+  ) => {
+    const variantKey = getActiveVariantKey(exercise);
+    setState((prev) => {
+      const prevDayLogs = prev.dailyWorkoutLogs[daySessionKey] ?? {};
+      const currentSets =
+        prevDayLogs[variantKey]?.sets ??
+        buildInitialSets(exercise, prev.lastWeights[variantKey]);
+
+      const nextSets = currentSets.map((s, idx) =>
+        idx === setIndex ? { ...s, [field]: value } : s
+      );
+
+      const nextLastWeights =
+        field === 'weight' && exercise.tracksWeight
+          ? nextSets.map((s, idx) => s.weight.trim() || prev.lastWeights[variantKey]?.[idx] || '')
+          : prev.lastWeights[variantKey];
+
+      return {
+        ...prev,
+        dailyWorkoutLogs: {
+          ...prev.dailyWorkoutLogs,
+          [daySessionKey]: {
+            ...prevDayLogs,
+            [variantKey]: { sets: nextSets },
+          },
+        },
+        lastWeights:
+          field === 'weight' && exercise.tracksWeight && nextLastWeights
+            ? { ...prev.lastWeights, [variantKey]: nextLastWeights }
+            : prev.lastWeights,
+      };
+    });
+  };
+
+  const handleToggleAlternative = (exercise: ExerciseItem) => {
+    setState((prev) => ({
+      ...prev,
+      exerciseSwaps: {
+        ...prev.exerciseSwaps,
+        [exercise.id]: prev.exerciseSwaps[exercise.id] ? 0 : 1,
+      },
+    }));
+  };
+
+  const handleFinishWorkout = () => {
+    const exerciseSummaries = activePlan.exercises.map((ex) => {
+      const useAlt = Boolean(state.exerciseSwaps[ex.id]) && Boolean(ex.alternative);
+      const activeName = useAlt && ex.alternative ? ex.alternative.name : ex.name;
+      const sets = getExerciseSets(ex);
+      return {
+        exerciseId: getActiveVariantKey(ex),
+        name: activeName,
+        sets,
+      };
+    });
+
+    const totalSets = exerciseSummaries.reduce((acc, e) => acc + e.sets.length, 0);
+    const completedSets = exerciseSummaries.reduce(
+      (acc, e) => acc + e.sets.filter((s) => s.completed).length,
+      0
+    );
+
+    const historyEntry: WorkoutHistoryEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      dateKey,
+      weekday: selectedDay,
+      workoutDayId: activeWorkoutId,
+      workoutTitle: activePlan.title,
+      completedSets,
+      totalSets,
+      cardioMinutes: checklist.cardioDone ? checklist.cardioMinutes : 0,
+      stepsCount: checklist.stepsCount,
+      exercises: exerciseSummaries,
+    };
+
+    setState((prev) => {
+      // Save latest weights before resetting checkboxes
+      const updatedLastWeights = { ...prev.lastWeights };
+      activePlan.exercises.forEach((ex) => {
+        if (!ex.tracksWeight) return;
+        const variantKey = getActiveVariantKey(ex);
+        const sets = getExerciseSets(ex);
+        const weights = sets.map((s) => s.weight.trim());
+        if (weights.some(Boolean)) {
+          updatedLastWeights[variantKey] = weights;
+        }
+      });
+
+      const nextDailyLogs = { ...prev.dailyWorkoutLogs };
+      delete nextDailyLogs[daySessionKey];
+
+      const prevChecklist = prev.dailyChecklists[checklistKey] ?? createDefaultDailyChecklist();
+
+      return {
+        ...prev,
+        lastWeights: updatedLastWeights,
+        dailyWorkoutLogs: nextDailyLogs,
+        dailyChecklists: {
+          ...prev.dailyChecklists,
+          [checklistKey]: {
+            ...prevChecklist,
+            cardioDone: false,
+            deadHangsSets: [false, false],
+            warmUpChecked: {},
+          },
+        },
+        history: [historyEntry, ...prev.history],
       };
     });
   };
@@ -90,6 +269,7 @@ export default function App() {
     }));
   };
 
+  // Progress calculations
   const totalWarmUpItems = WARM_UP_PHASES.reduce((acc, p) => acc + p.exercises.length, 0);
   const completedWarmUpItems = WARM_UP_PHASES.reduce(
     (acc, p) => acc + p.exercises.filter((e) => checklist.warmUpChecked[e.id]).length,
@@ -99,6 +279,36 @@ export default function App() {
   const completedSciatica = DAILY_SCIATICA_STRETCHES.filter(
     (s) => checklist.sciaticaChecked[s.id]
   ).length;
+
+  const totalWorkingSets = activePlan.exercises.reduce((acc, ex) => acc + ex.sets, 0);
+  const completedWorkingSets = activePlan.exercises.reduce(
+    (acc, ex) => acc + getExerciseSets(ex).filter((s) => s.completed).length,
+    0
+  );
+
+  let totalDailyUnits = 0;
+  let completedDailyUnits = 0;
+  if (activePlan.isRestDay) {
+    totalDailyUnits = DAILY_SCIATICA_STRETCHES.length + 1; // sciatica + 10K steps
+    completedDailyUnits = completedSciatica + (checklist.stepsDone ? 1 : 0);
+  } else {
+    totalDailyUnits = totalWorkingSets + 2 + 2; // working sets + 2 dead hangs + cardio + steps
+    completedDailyUnits =
+      completedWorkingSets +
+      completedDeadHangs +
+      (checklist.cardioDone ? 1 : 0) +
+      (checklist.stepsDone ? 1 : 0);
+  }
+  const completedPercent =
+    totalDailyUnits > 0 ? Math.round((completedDailyUnits / totalDailyUnits) * 100) : 0;
+
+  const completedSummaryText = activePlan.isRestDay
+    ? `${completedSciatica}/${DAILY_SCIATICA_STRETCHES.length} sciatica stretches · ${
+        checklist.stepsDone ? '10K steps done' : '10K steps pending'
+      }`
+    : `${completedWorkingSets}/${totalWorkingSets} sets · ${completedDeadHangs}/2 hangs · ${
+        checklist.cardioDone ? 'Cardio ✓' : 'Cardio'
+      } · ${checklist.stepsDone ? 'Steps ✓' : 'Steps'}`;
 
   return (
     <div className="app-shell">
@@ -145,7 +355,9 @@ export default function App() {
                   </h2>
                 </div>
                 {!activePlan.isRestDay && (
-                  <span className="pill-badge info">{activePlan.exercises.length} moves</span>
+                  <span className="pill-badge info">
+                    {completedWorkingSets}/{totalWorkingSets} sets
+                  </span>
                 )}
               </div>
               <p className="section-desc">{activePlan.subtitle}</p>
@@ -166,7 +378,9 @@ export default function App() {
                         <Flame size={18} />
                       </div>
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>Warm Up (3 Phases)</div>
+                        <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
+                          Warm Up (3 Phases)
+                        </div>
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                           {completedWarmUpItems}/{totalWarmUpItems} done · Quick pre-session prep
                         </div>
@@ -177,7 +391,10 @@ export default function App() {
                   {warmUpOpen && (
                     <div className="collapsible-body">
                       {WARM_UP_PHASES.map((phase) => (
-                        <div key={phase.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+                        <div
+                          key={phase.id}
+                          style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}
+                        >
                           <p className="section-label" style={{ margin: 0 }}>
                             {phase.title}
                           </p>
@@ -278,25 +495,24 @@ export default function App() {
 
             {/* Main Workout Exercises (Gym Days) */}
             {!activePlan.isRestDay &&
-              activePlan.exercises.map((ex, idx) => (
-                <section key={ex.id} className="surface-card">
-                  <div className="surface-card-header">
-                    <h3 className="section-title" style={{ fontSize: '1rem' }}>
-                      {idx + 1}. {ex.name}
-                    </h3>
-                    <span className="pill-badge info">
-                      {ex.sets} × {ex.targetReps}
-                    </span>
-                  </div>
-                  {ex.swappedFrom && (
-                    <p className="section-desc">
-                      Swapped from {ex.swappedFrom}
-                      {ex.alternative ? ` · Alt: ${ex.alternative.name}` : ''}
-                    </p>
-                  )}
-                  {ex.spineCue && <p className="section-desc">Spine cue: {ex.spineCue}</p>}
-                </section>
-              ))}
+              activePlan.exercises.map((ex, idx) => {
+                const variantKey = getActiveVariantKey(ex);
+                return (
+                  <ExerciseCard
+                    key={ex.id}
+                    index={idx}
+                    exercise={ex}
+                    sets={getExerciseSets(ex)}
+                    lastWeights={state.lastWeights[variantKey]}
+                    isUsingAlternative={Boolean(state.exerciseSwaps[ex.id])}
+                    onToggleAlternative={() => handleToggleAlternative(ex)}
+                    onToggleSet={(setIdx) => handleToggleSet(ex, setIdx)}
+                    onUpdateSetField={(setIdx, field, val) =>
+                      handleUpdateSetField(ex, setIdx, field, val)
+                    }
+                  />
+                );
+              })}
 
             {/* Every Day (including Rest Days): Daily Sciatica Stretches */}
             <section className="collapsible-card" data-testid="daily-sciatica-card">
@@ -363,54 +579,16 @@ export default function App() {
               )}
             </section>
 
-            {/* Every Day (including Rest Days): 10K Steps Tracker */}
-            <section className="steps-card" data-testid="daily-steps-card">
-              <div className="surface-card-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div className="collapsible-icon hangs">
-                    <Footprints size={18} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>10K Steps Goal</div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      Daily movement target (every day)
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={`btn btn-compact ${
-                    checklist.stepsDone ? 'btn-success' : 'btn-secondary'
-                  }`}
-                  onClick={() =>
-                    updateChecklist((prev) => ({ ...prev, stepsDone: !prev.stepsDone }))
-                  }
-                >
-                  <Check size={15} />
-                  <span>{checklist.stepsDone ? 'Done' : 'Mark 10K'}</span>
-                </button>
-              </div>
-              <div className="surface-card-header">
-                <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                  Logged steps today
-                </span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  step={500}
-                  aria-label="Logged steps today"
-                  className="inline-number-input"
-                  value={checklist.stepsCount}
-                  onChange={(e) =>
-                    updateChecklist((prev) => ({
-                      ...prev,
-                      stepsCount: Math.max(0, Number(e.target.value) || 0),
-                    }))
-                  }
-                />
-              </div>
-            </section>
+            {/* Daily Completion Progress, 20m Cardio, 10K Steps, Finish Workout & History */}
+            <DailyGoalsCard
+              isRestDay={activePlan.isRestDay}
+              checklist={checklist}
+              completedPercent={completedPercent}
+              completedSummaryText={completedSummaryText}
+              history={state.history}
+              onUpdateChecklist={updateChecklist}
+              onFinishWorkout={handleFinishWorkout}
+            />
           </>
         )}
 
