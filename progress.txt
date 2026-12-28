@@ -10,3 +10,7 @@
 [2026-12-27 20:46] Started Task 2: Structured Workout Data & Equipment Swaps
 
 [2026-12-27 20:47] Completed Task 2: Structured Workout Data & Equipment Swaps — authored src/data/workouts.ts with all 4 split days, 3-phase warm up, Dead Hangs, 7 daily sciatica stretches, apartment-gym lower-body swaps & toggleable alternatives, spine cues, and timer specs (zero YouTube URLs); verified build and Chrome UI.
+
+[2026-12-27 20:48] Started Task 3: Monday–Sunday Schedule & Day Customizer
+
+[2026-12-27 20:50] Completed Task 3: Monday–Sunday Schedule & Day Customizer — built WeeklyBar auto-selecting today, CustomizeWeekModal with localStorage persistence, quick-access Warm Up & Dead Hangs cards on gym days, and Daily Sciatica Stretches + 10K Steps on every day; verified build and Chrome UI.
