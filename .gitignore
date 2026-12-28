@@ -3,3 +3,17 @@ dist/
 .DS_Store
 .tmp-talktofit/
 *.local
+
+# Environment & Secret Files
+.env
+.env.*
+!.env.example
+
+# Keys & Credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*secret*.json
+service-account*.json
