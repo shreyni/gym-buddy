@@ -1,6 +1,7 @@
-import { ArrowLeftRight, Check, ShieldAlert } from 'lucide-react';
+import { ArrowLeftRight, Box, Check, ChevronUp, ShieldAlert } from 'lucide-react';
 import type { ExerciseItem } from '../data/workouts';
 import type { SetLogEntry } from '../utils/storage';
+import { FormDemoDrawer } from './FormDemoDrawer';
 import { HoldTimer } from './HoldTimer';
 
 interface ExerciseCardProps {
@@ -9,6 +10,8 @@ interface ExerciseCardProps {
   sets: SetLogEntry[];
   lastWeights?: string[];
   isUsingAlternative: boolean;
+  isDemoOpen: boolean;
+  onToggleDemo: () => void;
   onToggleAlternative: () => void;
   onToggleSet: (setIndex: number) => void;
   onUpdateSetField: (setIndex: number, field: 'weight' | 'reps', value: string) => void;
@@ -20,6 +23,8 @@ export function ExerciseCard({
   sets,
   lastWeights,
   isUsingAlternative,
+  isDemoOpen,
+  onToggleDemo,
   onToggleAlternative,
   onToggleSet,
   onUpdateSetField,
@@ -30,6 +35,14 @@ export function ExerciseCard({
     isUsingAlternative && exercise.alternative?.spineCue
       ? exercise.alternative.spineCue
       : exercise.spineCue;
+  const activeTalktofitId =
+    isUsingAlternative && exercise.alternative
+      ? exercise.alternative.talktofitId
+      : exercise.talktofitId;
+  const activeFormCues =
+    isUsingAlternative && exercise.alternative
+      ? exercise.alternative.formCues
+      : exercise.formCues;
 
   const completedCount = sets.filter((s) => s.completed).length;
   const allDone = completedCount === exercise.sets && exercise.sets > 0;
@@ -89,6 +102,35 @@ export function ExerciseCard({
           <ShieldAlert size={15} className="spine-cue-icon" />
           <span>{activeSpineCue}</span>
         </div>
+      )}
+
+      <div className="demo-trigger-row">
+        <button
+          type="button"
+          className={`btn btn-compact ${isDemoOpen ? 'btn-primary' : 'btn-secondary'}`}
+          style={{ width: '100%' }}
+          onClick={onToggleDemo}
+          aria-expanded={isDemoOpen}
+          data-testid={`demo-toggle-${exercise.id}`}
+        >
+          {isDemoOpen ? <ChevronUp size={15} /> : <Box size={15} />}
+          <span>
+            {isDemoOpen
+              ? 'Hide 3D Form Demo'
+              : activeTalktofitId
+                ? '3D Form Demo'
+                : 'Form Cues'}
+          </span>
+        </button>
+      </div>
+
+      {isDemoOpen && (
+        <FormDemoDrawer
+          exerciseName={activeName}
+          talktofitId={activeTalktofitId}
+          formCues={activeFormCues}
+          spineCue={activeSpineCue}
+        />
       )}
 
       {exercise.timer && <HoldTimer spec={exercise.timer} testIdPrefix={exercise.id} />}

@@ -84,6 +84,7 @@ export const WARM_UP_PHASES: WarmUpPhase[] = [
         defaultRepsValue: '30s',
         tracksWeight: false,
         timer: { mode: 'countdown', seconds: 30, label: '30s March' },
+        talktofitId: 'high-knees-running',
         formCues: [
           'Stand tall with ribs stacked over pelvis and light core brace.',
           'Drive knees up to hip height with brisk, rhythmic opposite-arm swings.',
@@ -118,6 +119,7 @@ export const WARM_UP_PHASES: WarmUpPhase[] = [
         targetReps: '10 each side',
         defaultRepsValue: '10/side',
         tracksWeight: false,
+        talktofitId: 'arm-circles-front-back',
         formCues: [
           'Extend arms out to shoulder height with palms facing down.',
           'Make 10 controlled forward circles then 10 backward circles, gradually widening.',
@@ -132,6 +134,7 @@ export const WARM_UP_PHASES: WarmUpPhase[] = [
         defaultRepsValue: '6',
         tracksWeight: false,
         spineCue: 'Move slowly through pain-free spinal range.',
+        talktofitId: 'cat-camel',
         formCues: [
           'Start on hands and knees with wrists under shoulders and knees under hips.',
           'Inhale to gently drop belly and lift chest (Cow); exhale to round spine smoothly (Cat).',
@@ -146,6 +149,7 @@ export const WARM_UP_PHASES: WarmUpPhase[] = [
         defaultRepsValue: '10/leg',
         tracksWeight: false,
         spineCue: 'Brace core so lower back does not arch on backswing.',
+        talktofitId: 'leg-swings-front-to-back',
         formCues: [
           'Hold a rack or wall lightly for balance while standing tall.',
           'Swing the outside leg forward and back smoothly for 10 reps per leg.',
@@ -159,6 +163,7 @@ export const WARM_UP_PHASES: WarmUpPhase[] = [
         targetReps: '6 each side/leg',
         defaultRepsValue: '6/side',
         tracksWeight: false,
+        talktofitId: 'seated-ankle-circles',
         formCues: [
           'Lift one foot slightly off the ground while holding a stable support.',
           'Trace big, slow circles with your toes—6 clockwise and 6 counter-clockwise per ankle.',
@@ -181,6 +186,7 @@ export const WARM_UP_PHASES: WarmUpPhase[] = [
         defaultRepsValue: '3/side',
         tracksWeight: false,
         spineCue: 'Rotate through mid-back (thoracic spine), keep hips square.',
+        talktofitId: 'worlds-greatest-stretch',
         formCues: [
           'Step into a deep lunge with back knee lifted or resting softly on a pad.',
           'Plant the opposite hand on the floor and rotate the inside arm toward the ceiling.',
@@ -194,6 +200,7 @@ export const WARM_UP_PHASES: WarmUpPhase[] = [
         targetReps: '12 reps',
         defaultRepsValue: '12',
         tracksWeight: false,
+        talktofitId: 'push-up-plus',
         formCues: [
           'Hold a straight-arm plank (or incline on bench) with elbows locked.',
           'Squeeze shoulder blades together to lower chest 1–2 inches, then push floor away to protract.',
@@ -213,6 +220,7 @@ export const DEAD_HANGS_EXERCISE: ExerciseItem = {
   tracksWeight: false,
   spineCue: 'Decompresses spine, improves grip & shoulder mobility.',
   timer: { mode: 'stopwatch', label: 'Hang Stopwatch' },
+  talktofitId: 'dead-hang',
   formCues: [
     'Grip pull-up bar shoulder-width with palms facing forward (overhand).',
     'Let hips hang heavy and relax lower back while keeping a slight active engagement in shoulders.',
@@ -229,6 +237,7 @@ export const DAILY_SCIATICA_STRETCHES: ExerciseItem[] = [
     defaultRepsValue: '10',
     tracksWeight: false,
     spineCue: 'Gentle spinal mobilization—never push into sharp pain.',
+    talktofitId: 'cat-camel',
     formCues: [
       'Hands under shoulders, knees under hips on a mat.',
       'Slowly alternate between gentle spinal flexion (Cat) and soft extension (Cow).',
@@ -243,6 +252,7 @@ export const DAILY_SCIATICA_STRETCHES: ExerciseItem[] = [
     defaultRepsValue: '10',
     tracksWeight: false,
     spineCue: 'Keep pelvis relaxed on the floor; press only to comfortable range.',
+    talktofitId: 'prone-press-up-spinal-extension',
     formCues: [
       'Lie face down with hands placed beneath shoulders and glutes relaxed.',
       'Press through palms to gently lift chest while keeping hips anchored to the mat.',
@@ -271,6 +281,7 @@ export const DAILY_SCIATICA_STRETCHES: ExerciseItem[] = [
     defaultRepsValue: '15',
     tracksWeight: false,
     spineCue: 'Tuck tailbone gently (posterior pelvic tilt) instead of arching back.',
+    talktofitId: 'half-kneeling-hip-flexor-rock',
     formCues: [
       'Kneel in a half-kneeling stance with back knee on a pad.',
       'Squeeze the back glute and tuck pelvis slightly, then shift forward gently.',
@@ -333,11 +344,13 @@ const LOWER_SWAPPED_LEG_EXTENSION = (prefix: string): ExerciseItem => ({
   tracksWeight: true,
   swappedFrom: 'Leg Extension',
   spineCue: 'Keep neutral spine.',
+  talktofitId: 'machine-leg-extension',
   alternative: {
     id: `${prefix}-leg-extension-alt`,
     name: 'Step-Ups / Light DB Bulgarian Split Squats',
     note: 'Apartment-gym quad alternative',
     spineCue: 'Keep neutral spine and control knee tracking over mid-foot.',
+    talktofitId: 'dumbbell-bulgarian-split-squat',
     formCues: [
       'Set a stable bench at knee height (or elevate rear foot for light DB split squats).',
       'Brace core, keep torso tall with neutral spine, and drive through the front heel.',
@@ -360,11 +373,13 @@ const LOWER_SWAPPED_HAMSTRING_CURL = (prefix: string): ExerciseItem => ({
   tracksWeight: true,
   swappedFrom: 'Hamstring Curl',
   spineCue: 'Hinge at hips with neutral spine.',
+  talktofitId: 'deficit-dumbbell-romanian-deadlift',
   alternative: {
     id: `${prefix}-hamstring-curl-alt`,
     name: 'Banded / Cable Hamstring Curl',
     note: 'Seated or prone apartment-gym swap',
     spineCue: 'Keep hips flat and neutral—do not arch lower back when curling.',
+    talktofitId: 'band-leg-curl',
     formCues: [
       'Anchor a band or low cable around your ankles while seated or lying prone on a mat.',
       'Keep thighs steady and curl heels toward glutes smoothly.',
@@ -398,6 +413,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Keep upper back & glutes planted flat on the pad.',
+        talktofitId: 'machine-chest-press',
         formCues: [
           'Adjust seat so handles align with mid-chest and elbows track at ~45°.',
           'Plant feet firmly and keep shoulder blades retracted against the pad.',
@@ -412,6 +428,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Maintain subtle upper-back arch without over-arching lower back.',
+        talktofitId: 'smith-machine-incline-bench-press',
         formCues: [
           'Set bench to 30° incline so bar lowers cleanly to upper chest.',
           'Keep wrists stacked directly over elbows and feet planted firmly.',
@@ -426,6 +443,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Keep torso upright—avoid rounding or swinging lower back.',
+        talktofitId: 'machine-seated-cable-row',
         formCues: [
           'Sit tall with knees slightly bent and chest lifted.',
           'Pull handle toward lower ribs by driving elbows back and squeezing shoulder blades.',
@@ -440,6 +458,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Slight natural lean back—brace ribs down, no lumbar sway.',
+        talktofitId: 'wide-grip-lat-pulldown',
         formCues: [
           'Lock thighs snugly under pad and take a grip slightly wider than shoulders.',
           'Initiate by pulling shoulder blades down, then drive elbows toward hips to upper chest.',
@@ -454,6 +473,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Keep lower back supported against the upright bench pad.',
+        talktofitId: 'dumbbell-seated-overhead-press',
         formCues: [
           'Set bench near upright (80–85°) and brace abs against the pad.',
           'Start dumbbells at ear height with elbows slightly forward (~30° scapular plane).',
@@ -467,6 +487,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         targetReps: '15',
         defaultRepsValue: '15',
         tracksWeight: true,
+        talktofitId: 'cable-bar-curl',
         formCues: [
           'Stand tall facing low pulley with elbows pinned softly by your ribs.',
           'Curl bar toward shoulders while keeping wrists neutral and torso still.',
@@ -480,6 +501,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         targetReps: '15',
         defaultRepsValue: '15',
         tracksWeight: true,
+        talktofitId: 'cable-bar-pushdown',
         formCues: [
           'Stand tall with a slight hip hinge and elbows glued to your sides.',
           'Press attachment straight down until arms fully extend and squeeze triceps.',
@@ -495,6 +517,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         tracksWeight: false,
         spineCue: 'Squeeze glutes & tuck ribs—never let hips sag into lower back.',
         timer: { mode: 'countdown', seconds: 60, label: '60s Plank' },
+        talktofitId: 'front-plank-on-elbows',
         formCues: [
           'Elbows directly under shoulders, forearms parallel, toes tucked.',
           'Squeeze glutes and quads while pulling belly button gently toward spine.',
@@ -509,6 +532,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '15',
         tracksWeight: false,
         spineCue: 'Press lower back flat into the floor throughout every rep.',
+        talktofitId: 'dead-bug',
         formCues: [
           'Lie on your back with arms straight up and knees bent 90° over hips.',
           'Exhale and press lumbar spine into the mat while extending opposite arm and leg.',
@@ -537,6 +561,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Keep lower back supported smoothly against the Swiss ball.',
+        talktofitId: 'bodyweight-squat',
         formCues: [
           'Place Swiss ball behind lower-mid back against a wall with feet slightly forward.',
           'Lower smoothly until thighs reach parallel while keeping knees aligned over toes.',
@@ -553,6 +578,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Finish with glute squeeze & level pelvis—do not hyperextend lower back.',
+        talktofitId: 'glute-bridge',
         formCues: [
           'Lie on back with knees bent, feet hip-width, and dumbbell resting across hip crease.',
           'Drive through heels to lift hips until torso forms a straight line from shoulders to knees.',
@@ -566,6 +592,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         targetReps: '12',
         defaultRepsValue: '12',
         tracksWeight: true,
+        talktofitId: 'kettlebell-calf-raise',
         formCues: [
           'Stand tall holding dumbbells with balls of feet on a low plate or step.',
           'Lower heels slowly to a gentle stretch, then drive straight up onto big toes.',
@@ -580,6 +607,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '15',
         tracksWeight: false,
         spineCue: 'Keep pelvis stacked vertically—do not roll hips backward.',
+        talktofitId: 'banded-clamshell',
         formCues: [
           'Lie on your side with hips stacked, knees bent ~45°, and feet together.',
           'Lift the top knee using your outer glute without rocking your pelvis back.',
@@ -594,6 +622,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '15/side',
         tracksWeight: false,
         spineCue: 'Keep shoulders, hips & ankles stacked in one clean plane.',
+        talktofitId: 'elbow-side-plank',
         formCues: [
           'Set elbow directly beneath shoulder and stack feet (or bend bottom knee to scale).',
           'Lower hip smoothly toward the mat, then drive hips back up using obliques.',
@@ -608,6 +637,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '15/side',
         tracksWeight: false,
         spineCue: 'Brace core to keep hips level and prevent lower-back sagging.',
+        talktofitId: 'bird-dog',
         formCues: [
           'Start on hands and knees with neutral spine and eyes looking between thumbs.',
           'Extend opposite arm and leg straight back (heel height, not higher than hip).',
@@ -636,6 +666,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Keep upper back & glutes planted flat on the pad.',
+        talktofitId: 'machine-chest-press',
         formCues: [
           'Adjust seat so handles line up with mid-chest and elbows sit slightly below shoulders.',
           'Keep shoulder blades pinched back and feet braced into the floor.',
@@ -649,6 +680,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         targetReps: '15',
         defaultRepsValue: '15',
         tracksWeight: true,
+        talktofitId: 'machine-pec-fly',
         formCues: [
           'Sit tall with back flat against pad and soft bend locked in both elbows.',
           'Sweep handles together in an arc, squeezing inner chest for 1 second.',
@@ -663,6 +695,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Keep torso upright—avoid rounding or swinging lower back.',
+        talktofitId: 'machine-seated-cable-row',
         formCues: [
           'Brace core and sit upright with neutral spine.',
           'Drive elbows back toward hips, squeezing shoulder blades firmly together.',
@@ -677,6 +710,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Brace ribs down—avoid leaning far back to heave the weight.',
+        talktofitId: 'wide-grip-lat-pulldown',
         formCues: [
           'Grip bar slightly outside shoulder width with thighs locked under pad.',
           'Pull elbows down toward ribs until bar reaches upper chest.',
@@ -691,6 +725,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Press lower back gently into the backrest throughout the set.',
+        talktofitId: 'selectorized-overhead-press-machine',
         formCues: [
           'Adjust seat so handles start near shoulder/ear level.',
           'Brace abs and press straight up without shrugging traps.',
@@ -705,6 +740,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '15',
         tracksWeight: true,
         spineCue: 'Brace glutes & abs—do not lean back to swing the bar up.',
+        talktofitId: 'barbell-curl',
         formCues: [
           'Stand tall with shoulder-width underhand grip and elbows near your sides.',
           'Curl bar smoothly toward chest without elbows swinging forward.',
@@ -718,6 +754,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         targetReps: '15',
         defaultRepsValue: '15',
         tracksWeight: true,
+        talktofitId: 'cable-rope-pushdown',
         formCues: [
           'Grip rope ends with neutral wrists and elbows tucked close to ribs.',
           'Extend elbows fully and spread rope handles apart at the bottom.',
@@ -732,6 +769,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '15',
         tracksWeight: false,
         spineCue: 'Avoid swinging—curl pelvis slightly up with abs, lower slowly.',
+        talktofitId: 'hanging-knee-raises',
         formCues: [
           'Hang from pull-up bar with active shoulders (or use captain’s chair).',
           'Exhale and draw knees smoothly up toward chest, curling pelvis slightly.',
@@ -746,6 +784,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '20m',
         tracksWeight: true,
         spineCue: 'Walk tall with packed shoulders & braced core—no side leaning.',
+        talktofitId: 'dumbbell-farmer-carry',
         formCues: [
           'Pick up dumbbells using a hip hinge with neutral spine.',
           'Stand tall, pull shoulders slightly back and down, and brace abs firmly.',
@@ -774,6 +813,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Keep lower back supported smoothly against the Swiss ball.',
+        talktofitId: 'bodyweight-squat',
         formCues: [
           'Position Swiss ball against wall behind lower back, feet slightly forward.',
           'Sit down smoothly to parallel with knees tracking over middle toes.',
@@ -790,6 +830,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: true,
         spineCue: 'Finish with glute squeeze & level pelvis—do not hyperextend lower back.',
+        talktofitId: 'glute-bridge',
         formCues: [
           'Rest dumbbell securely on hip crease with feet planted hip-width.',
           'Push through heels to lift hips until knees, hips, and shoulders align.',
@@ -803,6 +844,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         targetReps: '12',
         defaultRepsValue: '12',
         tracksWeight: true,
+        talktofitId: 'kettlebell-calf-raise',
         formCues: [
           'Hold dumbbells at sides with balls of feet on a low edge or flat floor.',
           'Rise smoothly onto balls of feet and pause 1 second at full height.',
@@ -817,6 +859,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '15',
         tracksWeight: false,
         spineCue: 'Keep pelvis stacked vertically—do not roll hips backward.',
+        talktofitId: 'banded-clamshell',
         formCues: [
           'Lie on your side with hips stacked and knees bent ~45°.',
           'Open top knee smoothly while keeping feet touching and torso still.',
@@ -831,6 +874,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '12',
         tracksWeight: false,
         spineCue: 'Stop at neutral straight line—do NOT hyperextend past flat back.',
+        talktofitId: 'back-extension',
         formCues: [
           'Set pad just below hip bones so you hinge cleanly at the hips.',
           'Cross arms over chest, lower torso with a flat spine, and squeeze glutes to rise.',
@@ -845,6 +889,7 @@ export const WORKOUT_DAYS: Record<WorkoutDayId, WorkoutDayPlan> = {
         defaultRepsValue: '15/side',
         tracksWeight: false,
         spineCue: 'Brace core to keep hips level and prevent lower-back sagging.',
+        talktofitId: 'bird-dog',
         formCues: [
           'Hands under shoulders, knees under hips, spine neutral.',
           'Extend opposite arm and leg slowly while keeping pelvis completely level.',
