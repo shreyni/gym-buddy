@@ -896,3 +896,164 @@ select:focus-visible {
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
+
+/* Built-In Timers (Audio-Safe: Visual Flash + Optional Vibration) */
+@keyframes timerFlashPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+    border-color: rgba(34, 197, 94, 0.9);
+    background: rgba(34, 197, 94, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
+    border-color: rgba(56, 189, 248, 0.85);
+    background: rgba(34, 197, 94, 0.28);
+  }
+}
+
+.timer-flash {
+  animation: timerFlashPulse 0.85s ease-in-out 4;
+  border-color: var(--accent-success) !important;
+  background: rgba(34, 197, 94, 0.16) !important;
+}
+
+.hold-timer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+}
+
+.hold-timer-bar.running {
+  border-color: var(--accent-primary);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.hold-timer-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hold-timer-icon {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.hold-timer-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.hold-timer-clock {
+  font-size: 1.18rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.hold-timer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rest-timer-floating {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px);
+  width: calc(100% - 24px);
+  max-width: 536px;
+  z-index: 60;
+  background: rgba(20, 27, 38, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rest-timer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rest-timer-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rest-timer-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.rest-timer-clock {
+  font-size: 1.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.rest-timer-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rest-presets-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.preset-chip {
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.preset-chip.active {
+  background: var(--accent-primary-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.auto-rest-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.timed-item-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

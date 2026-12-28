@@ -8,10 +8,13 @@ import {
   HeartPulse,
   Music,
   Sparkles,
+  Timer,
 } from 'lucide-react';
 import { CustomizeWeekModal } from './components/CustomizeWeekModal';
 import { DailyGoalsCard } from './components/DailyGoalsCard';
 import { ExerciseCard } from './components/ExerciseCard';
+import { HoldTimer } from './components/HoldTimer';
+import { RestTimerBar } from './components/RestTimerBar';
 import { WeeklyBar } from './components/WeeklyBar';
 import {
   DAILY_SCIATICA_STRETCHES,
@@ -59,6 +62,8 @@ export default function App() {
   const [deadHangsOpen, setDeadHangsOpen] = useState(true);
   const [sciaticaQuickOpen, setSciaticaQuickOpen] = useState(false);
 
+  const [restTriggerKey, setRestTriggerKey] = useState(0);
+
   useEffect(() => {
     saveGymBuddyState(state);
   }, [state]);
@@ -103,17 +108,19 @@ export default function App() {
 
   const handleToggleSet = (exercise: ExerciseItem, setIndex: number) => {
     const variantKey = getActiveVariantKey(exercise);
+    const currentSets = getExerciseSets(exercise);
+    const willBeCompleted = !currentSets[setIndex]?.completed;
+
     setState((prev) => {
       const prevDayLogs = prev.dailyWorkoutLogs[daySessionKey] ?? {};
-      const currentSets =
+      const setsForEx =
         prevDayLogs[variantKey]?.sets ??
         buildInitialSets(exercise, prev.lastWeights[variantKey]);
 
-      const nextSets = currentSets.map((s, idx) =>
+      const nextSets = setsForEx.map((s, idx) =>
         idx === setIndex ? { ...s, completed: !s.completed } : s
       );
 
-      // Persist non-empty weights to lastWeights immediately
       const nextLastWeights = exercise.tracksWeight
         ? nextSets.map((s, idx) => s.weight.trim() || prev.lastWeights[variantKey]?.[idx] || '')
         : prev.lastWeights[variantKey];
@@ -133,6 +140,10 @@ export default function App() {
             : prev.lastWeights,
       };
     });
+
+    if (willBeCompleted && state.autoRestTimer) {
+      setRestTriggerKey((k) => k + 1);
+    }
   };
 
   const handleUpdateSetField = (
@@ -217,7 +228,6 @@ export default function App() {
     };
 
     setState((prev) => {
-      // Save latest weights before resetting checkboxes
       const updatedLastWeights = { ...prev.lastWeights };
       activePlan.exercises.forEach((ex) => {
         if (!ex.tracksWeight) return;
@@ -269,7 +279,6 @@ export default function App() {
     }));
   };
 
-  // Progress calculations
   const totalWarmUpItems = WARM_UP_PHASES.reduce((acc, p) => acc + p.exercises.length, 0);
   const completedWarmUpItems = WARM_UP_PHASES.reduce(
     (acc, p) => acc + p.exercises.filter((e) => checklist.warmUpChecked[e.id]).length,
@@ -289,10 +298,10 @@ export default function App() {
   let totalDailyUnits = 0;
   let completedDailyUnits = 0;
   if (activePlan.isRestDay) {
-    totalDailyUnits = DAILY_SCIATICA_STRETCHES.length + 1; // sciatica + 10K steps
+    totalDailyUnits = DAILY_SCIATICA_STRETCHES.length + 1;
     completedDailyUnits = completedSciatica + (checklist.stepsDone ? 1 : 0);
   } else {
-    totalDailyUnits = totalWorkingSets + 2 + 2; // working sets + 2 dead hangs + cardio + steps
+    totalDailyUnits = totalWorkingSets + 2 + 2;
     completedDailyUnits =
       completedWorkingSets +
       completedDeadHangs +
@@ -361,6 +370,39 @@ export default function App() {
                 )}
               </div>
               <p className="section-desc">{activePlan.subtitle}</p>
+
+              {!activePlan.isRestDay && (
+                <div className="auto-rest-row">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Timer size={15} style={{ color: 'var(--accent-primary)' }} />
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                      Auto Rest Timer ({state.defaultRestSeconds}s)
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <button
+                      type="button"
+                      className={`btn btn-compact ${
+                        state.autoRestTimer ? 'btn-primary' : 'btn-secondary'
+                      }`}
+                      data-testid="auto-rest-toggle"
+                      onClick={() =>
+                        setState((prev) => ({ ...prev, autoRestTimer: !prev.autoRestTimer }))
+                      }
+                    >
+                      {state.autoRestTimer ? 'ON' : 'OFF'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      data-testid="manual-rest-btn"
+                      onClick={() => setRestTriggerKey((k) => k + 1)}
+                    >
+                      Rest Now
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Quick-access Warm Up & Dead Hangs on Gym Days */}
@@ -401,28 +443,32 @@ export default function App() {
                           {phase.exercises.map((ex) => {
                             const done = Boolean(checklist.warmUpChecked[ex.id]);
                             return (
-                              <button
-                                key={ex.id}
-                                type="button"
-                                className={`check-row ${done ? 'checked' : ''}`}
-                                onClick={() =>
-                                  updateChecklist((prev) => ({
-                                    ...prev,
-                                    warmUpChecked: {
-                                      ...prev.warmUpChecked,
-                                      [ex.id]: !done,
-                                    },
-                                  }))
-                                }
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                  <span className="check-circle">
-                                    <Check size={14} strokeWidth={3} />
-                                  </span>
-                                  <span style={{ fontWeight: 600 }}>{ex.name}</span>
-                                </div>
-                                <span className="pill-badge">{ex.targetReps}</span>
-                              </button>
+                              <div key={ex.id} className="timed-item-block">
+                                <button
+                                  type="button"
+                                  className={`check-row ${done ? 'checked' : ''}`}
+                                  onClick={() =>
+                                    updateChecklist((prev) => ({
+                                      ...prev,
+                                      warmUpChecked: {
+                                        ...prev.warmUpChecked,
+                                        [ex.id]: !done,
+                                      },
+                                    }))
+                                  }
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                    <span className="check-circle">
+                                      <Check size={14} strokeWidth={3} />
+                                    </span>
+                                    <span style={{ fontWeight: 600 }}>{ex.name}</span>
+                                  </div>
+                                  <span className="pill-badge">{ex.targetReps}</span>
+                                </button>
+                                {ex.timer && (
+                                  <HoldTimer spec={ex.timer} testIdPrefix={`quick-${ex.id}`} />
+                                )}
+                              </div>
                             );
                           })}
                         </div>
@@ -458,6 +504,12 @@ export default function App() {
                       <p className="section-desc" style={{ marginTop: 10 }}>
                         {DEAD_HANGS_EXERCISE.targetReps} — {DEAD_HANGS_EXERCISE.spineCue}
                       </p>
+                      {DEAD_HANGS_EXERCISE.timer && (
+                        <HoldTimer
+                          spec={DEAD_HANGS_EXERCISE.timer}
+                          testIdPrefix={DEAD_HANGS_EXERCISE.id}
+                        />
+                      )}
                       <div className="hang-sets-row">
                         {[0, 1].map((idx) => {
                           const done = Boolean(checklist.deadHangsSets[idx]);
@@ -547,32 +599,36 @@ export default function App() {
                   {DAILY_SCIATICA_STRETCHES.map((stretch, idx) => {
                     const done = Boolean(checklist.sciaticaChecked[stretch.id]);
                     return (
-                      <button
-                        key={stretch.id}
-                        type="button"
-                        className={`check-row ${done ? 'checked' : ''}`}
-                        onClick={() =>
-                          updateChecklist((prev) => ({
-                            ...prev,
-                            sciaticaChecked: {
-                              ...prev.sciaticaChecked,
-                              [stretch.id]: !done,
-                            },
-                          }))
-                        }
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <span className="check-circle">
-                            <Check size={14} strokeWidth={3} />
+                      <div key={stretch.id} className="timed-item-block">
+                        <button
+                          type="button"
+                          className={`check-row ${done ? 'checked' : ''}`}
+                          onClick={() =>
+                            updateChecklist((prev) => ({
+                              ...prev,
+                              sciaticaChecked: {
+                                ...prev.sciaticaChecked,
+                                [stretch.id]: !done,
+                              },
+                            }))
+                          }
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <span className="check-circle">
+                              <Check size={14} strokeWidth={3} />
+                            </span>
+                            <span style={{ fontWeight: 600 }}>
+                              {idx + 1}. {stretch.name}
+                            </span>
+                          </div>
+                          <span className="pill-badge">
+                            {stretch.sets} × {stretch.targetReps}
                           </span>
-                          <span style={{ fontWeight: 600 }}>
-                            {idx + 1}. {stretch.name}
-                          </span>
-                        </div>
-                        <span className="pill-badge">
-                          {stretch.sets} × {stretch.targetReps}
-                        </span>
-                      </button>
+                        </button>
+                        {stretch.timer && (
+                          <HoldTimer spec={stretch.timer} testIdPrefix={`quick-${stretch.id}`} />
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -603,28 +659,30 @@ export default function App() {
                   {phase.exercises.map((ex) => {
                     const done = Boolean(checklist.warmUpChecked[ex.id]);
                     return (
-                      <button
-                        key={ex.id}
-                        type="button"
-                        className={`check-row ${done ? 'checked' : ''}`}
-                        onClick={() =>
-                          updateChecklist((prev) => ({
-                            ...prev,
-                            warmUpChecked: {
-                              ...prev.warmUpChecked,
-                              [ex.id]: !done,
-                            },
-                          }))
-                        }
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <span className="check-circle">
-                            <Check size={14} strokeWidth={3} />
-                          </span>
-                          <span style={{ fontWeight: 600 }}>{ex.name}</span>
-                        </div>
-                        <span className="pill-badge">{ex.targetReps}</span>
-                      </button>
+                      <div key={ex.id} className="timed-item-block">
+                        <button
+                          type="button"
+                          className={`check-row ${done ? 'checked' : ''}`}
+                          onClick={() =>
+                            updateChecklist((prev) => ({
+                              ...prev,
+                              warmUpChecked: {
+                                ...prev.warmUpChecked,
+                                [ex.id]: !done,
+                              },
+                            }))
+                          }
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <span className="check-circle">
+                              <Check size={14} strokeWidth={3} />
+                            </span>
+                            <span style={{ fontWeight: 600 }}>{ex.name}</span>
+                          </div>
+                          <span className="pill-badge">{ex.targetReps}</span>
+                        </button>
+                        {ex.timer && <HoldTimer spec={ex.timer} testIdPrefix={ex.id} />}
+                      </div>
                     );
                   })}
                 </div>
@@ -645,32 +703,34 @@ export default function App() {
               {DAILY_SCIATICA_STRETCHES.map((stretch, idx) => {
                 const done = Boolean(checklist.sciaticaChecked[stretch.id]);
                 return (
-                  <button
-                    key={stretch.id}
-                    type="button"
-                    className={`check-row ${done ? 'checked' : ''}`}
-                    onClick={() =>
-                      updateChecklist((prev) => ({
-                        ...prev,
-                        sciaticaChecked: {
-                          ...prev.sciaticaChecked,
-                          [stretch.id]: !done,
-                        },
-                      }))
-                    }
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span className="check-circle">
-                        <Check size={14} strokeWidth={3} />
+                  <div key={stretch.id} className="timed-item-block">
+                    <button
+                      type="button"
+                      className={`check-row ${done ? 'checked' : ''}`}
+                      onClick={() =>
+                        updateChecklist((prev) => ({
+                          ...prev,
+                          sciaticaChecked: {
+                            ...prev.sciaticaChecked,
+                            [stretch.id]: !done,
+                          },
+                        }))
+                      }
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span className="check-circle">
+                          <Check size={14} strokeWidth={3} />
+                        </span>
+                        <span style={{ fontWeight: 600 }}>
+                          {idx + 1}. {stretch.name}
+                        </span>
+                      </div>
+                      <span className="pill-badge">
+                        {stretch.sets} × {stretch.targetReps}
                       </span>
-                      <span style={{ fontWeight: 600 }}>
-                        {idx + 1}. {stretch.name}
-                      </span>
-                    </div>
-                    <span className="pill-badge">
-                      {stretch.sets} × {stretch.targetReps}
-                    </span>
-                  </button>
+                    </button>
+                    {stretch.timer && <HoldTimer spec={stretch.timer} testIdPrefix={stretch.id} />}
+                  </div>
                 );
               })}
             </div>
@@ -688,6 +748,14 @@ export default function App() {
           </section>
         )}
       </main>
+
+      <RestTimerBar
+        triggerKey={restTriggerKey}
+        defaultSeconds={state.defaultRestSeconds}
+        onSelectDefaultSeconds={(sec) =>
+          setState((prev) => ({ ...prev, defaultRestSeconds: sec }))
+        }
+      />
 
       <CustomizeWeekModal
         isOpen={customizerOpen}

@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Check, ShieldAlert } from 'lucide-react';
 import type { ExerciseItem } from '../data/workouts';
 import type { SetLogEntry } from '../utils/storage';
+import { HoldTimer } from './HoldTimer';
 
 interface ExerciseCardProps {
   index: number;
@@ -89,6 +90,8 @@ export function ExerciseCard({
           <span>{activeSpineCue}</span>
         </div>
       )}
+
+      {exercise.timer && <HoldTimer spec={exercise.timer} testIdPrefix={exercise.id} />}
 
       <div className="sets-table">
         <div className={`sets-header-row ${exercise.tracksWeight ? 'has-weight' : ''}`}>
