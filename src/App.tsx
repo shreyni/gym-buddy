@@ -18,6 +18,7 @@ import { FormDemoDrawer } from './components/FormDemoDrawer';
 import { HoldTimer } from './components/HoldTimer';
 import { RestTimerBar } from './components/RestTimerBar';
 import { WeeklyBar } from './components/WeeklyBar';
+import { YouTubeMusicPlayer } from './components/YouTubeMusicPlayer';
 import {
   DAILY_SCIATICA_STRETCHES,
   DEAD_HANGS_EXERCISE,
@@ -414,7 +415,10 @@ export default function App() {
         </div>
       </header>
 
-      <main className="main-content">
+      <main
+        className="main-content"
+        style={activeTab === 'music' ? { display: 'none' } : undefined}
+      >
         {activeTab === 'workout' && (
           <>
             <WeeklyBar
@@ -775,17 +779,26 @@ export default function App() {
           </section>
         )}
 
-        {activeTab === 'music' && (
-          <section className="surface-card">
-            <p className="section-label">Audio-Safe Mode</p>
-            <h2 className="section-title">YouTube Music Companion</h2>
-            <p className="section-desc">
-              Opt-in playlist player with zero auto-play so your background YouTube Music app never
-              gets interrupted.
-            </p>
-          </section>
-        )}
+        {activeTab === 'music' && null}
       </main>
+
+      {/* Root-level persistent opt-in YouTube Music IFrame player */}
+      <YouTubeMusicPlayer
+        playlists={state.playlists}
+        isMusicTabActive={activeTab === 'music'}
+        onSavePlaylist={(playlist) =>
+          setState((prev) => ({
+            ...prev,
+            playlists: [playlist, ...prev.playlists],
+          }))
+        }
+        onDeletePlaylist={(id) =>
+          setState((prev) => ({
+            ...prev,
+            playlists: prev.playlists.filter((p) => p.id !== id),
+          }))
+        }
+      />
 
       <RestTimerBar
         triggerKey={restTriggerKey}
