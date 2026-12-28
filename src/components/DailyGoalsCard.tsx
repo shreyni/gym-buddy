@@ -4,7 +4,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   Footprints,
   History,
 } from 'lucide-react';
@@ -188,7 +187,7 @@ export function DailyGoalsCard({
                 History ({history.length})
               </span>
             </div>
-            {historyOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            <ChevronDown size={18} className={`chevron-icon ${historyOpen ? 'rotated' : ''}`} />
           </button>
           {historyOpen && (
             <div className="collapsible-body" style={{ paddingTop: 8 }}>

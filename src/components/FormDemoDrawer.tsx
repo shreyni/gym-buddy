@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   Eye,
   Gauge,
   Move3d,
@@ -247,11 +246,13 @@ export function FormDemoDrawer({
             </div>
             <button
               type="button"
-              className="tips-toggle-btn"
+              className={`tips-toggle-btn ${tipsOpen ? 'open' : ''}`}
+              aria-expanded={tipsOpen}
               onClick={() => setTipsOpen((v) => !v)}
+              data-testid="demo-tips-toggle"
             >
               <span>Tips</span>
-              {tipsOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              <ChevronDown size={15} className={`chevron-icon ${tipsOpen ? 'rotated' : ''}`} />
             </button>
           </div>
 

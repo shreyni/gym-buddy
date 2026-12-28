@@ -7,6 +7,8 @@ interface RestTimerBarProps {
   /** Monotonic trigger ID; whenever it increments, starts/restarts countdown with defaultSeconds */
   triggerKey: number;
   defaultSeconds: number;
+  autoRestTimer: boolean;
+  onToggleAutoRest: () => void;
   onSelectDefaultSeconds: (sec: number) => void;
 }
 
@@ -29,6 +31,8 @@ function triggerSilentVibrate(): void {
 export function RestTimerBar({
   triggerKey,
   defaultSeconds,
+  autoRestTimer,
+  onToggleAutoRest,
   onSelectDefaultSeconds,
 }: RestTimerBarProps) {
   const [visible, setVisible] = useState(false);
@@ -143,6 +147,15 @@ export function RestTimerBar({
             {preset}s
           </button>
         ))}
+        <button
+          type="button"
+          className={`preset-chip ${autoRestTimer ? 'active' : ''}`}
+          data-testid="auto-rest-toggle"
+          onClick={onToggleAutoRest}
+          title="Auto-start rest timer when checking off sets"
+        >
+          Auto {autoRestTimer ? 'ON' : 'OFF'}
+        </button>
       </div>
     </aside>
   );

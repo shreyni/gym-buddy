@@ -3,7 +3,6 @@ import {
   Box,
   Check,
   ChevronDown,
-  ChevronUp,
   Dumbbell,
   Flame,
   HeartPulse,
@@ -62,7 +61,9 @@ export default function App() {
   const [customizerOpen, setCustomizerOpen] = useState(false);
 
   const [deadHangsOpen, setDeadHangsOpen] = useState(false);
-  const [sciaticaQuickOpen, setSciaticaQuickOpen] = useState(false);
+  const [sciaticaQuickOpen, setSciaticaQuickOpen] = useState<boolean>(
+    () => WORKOUT_DAYS[loadGymBuddyState().schedule[todayKey]].isRestDay
+  );
 
   // Single active 3D Form Demo / Tips drawer key (max 1 WebGL canvas mounted)
   const [openDemoKey, setOpenDemoKey] = useState<string | null>(null);
@@ -79,6 +80,8 @@ export default function App() {
   const handleSelectDay = (day: WeekdayKey) => {
     setOpenDemoKey(null);
     setSelectedDay(day);
+    setSciaticaQuickOpen(WORKOUT_DAYS[state.schedule[day]].isRestDay);
+    setDeadHangsOpen(false);
   };
 
   const handleSelectTab = (tab: TabId) => {
@@ -288,6 +291,9 @@ export default function App() {
         [day]: workoutId,
       },
     }));
+    if (day === selectedDay) {
+      setSciaticaQuickOpen(WORKOUT_DAYS[workoutId].isRestDay);
+    }
   };
 
   const handleResetSchedule = () => {
@@ -475,7 +481,9 @@ export default function App() {
 
                 <button
                   type="button"
-                  className={`quick-pill-btn ${completedDeadHangs === 2 ? 'done' : ''}`}
+                  className={`quick-pill-btn ${completedDeadHangs === 2 ? 'done' : ''} ${
+                    deadHangsOpen ? 'expanded' : ''
+                  }`}
                   data-testid="quick-deadhangs-card"
                   onClick={() => setDeadHangsOpen((v) => !v)}
                   aria-expanded={deadHangsOpen}
@@ -483,6 +491,10 @@ export default function App() {
                   <Sparkles size={15} className="quick-icon hangs" />
                   <span>Dead Hangs</span>
                   <span className="quick-count">{completedDeadHangs}/2</span>
+                  <ChevronDown
+                    size={15}
+                    className={`chevron-icon ${deadHangsOpen ? 'rotated' : ''}`}
+                  />
                 </button>
               </div>
             )}
@@ -573,13 +585,13 @@ export default function App() {
                 );
               })}
 
-            {/* Daily Sciatica Stretches (always expanded on Rest Days, compact collapsible on Gym Days) */}
+            {/* Daily Sciatica Stretches (defaults open on Rest Days, collapsed on Gym Days; always toggleable) */}
             <section className="collapsible-card" data-testid="daily-sciatica-card">
               <button
                 type="button"
                 className="collapsible-trigger compact"
                 onClick={() => setSciaticaQuickOpen((v) => !v)}
-                aria-expanded={sciaticaQuickOpen || activePlan.isRestDay}
+                aria-expanded={sciaticaQuickOpen}
               >
                 <div className="collapsible-title-wrap">
                   <HeartPulse size={16} style={{ color: 'var(--accent-purple)' }} />
@@ -588,13 +600,12 @@ export default function App() {
                     {completedSciatica}/{DAILY_SCIATICA_STRETCHES.length}
                   </span>
                 </div>
-                {sciaticaQuickOpen || activePlan.isRestDay ? (
-                  <ChevronUp size={16} />
-                ) : (
-                  <ChevronDown size={16} />
-                )}
+                <ChevronDown
+                  size={18}
+                  className={`chevron-icon ${sciaticaQuickOpen ? 'rotated' : ''}`}
+                />
               </button>
-              {(sciaticaQuickOpen || activePlan.isRestDay) && (
+              {sciaticaQuickOpen && (
                 <div className="collapsible-body" style={{ paddingTop: 8 }}>
                   {DAILY_SCIATICA_STRETCHES.map((stretch) =>
                     renderCompactMoveRow(
@@ -699,6 +710,10 @@ export default function App() {
       <RestTimerBar
         triggerKey={restTriggerKey}
         defaultSeconds={state.defaultRestSeconds}
+        autoRestTimer={state.autoRestTimer}
+        onToggleAutoRest={() =>
+          setState((prev) => ({ ...prev, autoRestTimer: !prev.autoRestTimer }))
+        }
         onSelectDefaultSeconds={(sec) =>
           setState((prev) => ({ ...prev, defaultRestSeconds: sec }))
         }
